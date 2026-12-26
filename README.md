@@ -46,6 +46,22 @@ pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/lrdb.pill/hypr/bind
 
 Hold Alt and press Tab to move, release Alt to switch, Escape to stay.
 
+## Glass islands bar
+
+```bash
+python3 ~/.config/omarchy/plugins/lrdb.pill/bar/islands.py
+```
+
+This clones the device's own Omarchy bar and patches the copy into three floating islands. For the blur, add to
+`~/.config/hypr/bindings.lua`:
+
+```lua
+pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/lrdb.pill/hypr/islands.lua")
+```
+
+`omarchy bar reset` goes back to the stock bar. A cloned bar does not receive Omarchy's updates: after an update,
+run `bar/islands.py --undo` and then `bar/islands.py` again.
+
 ## Calendar
 
 Put one `.ics` address or file path per line in `~/.config/omarchy-pill/calendars`, then run
@@ -60,6 +76,7 @@ Repeating events are supported in their simple forms; moved single occurrences a
 node tests/timer.test.js
 node tests/extras.test.js
 python3 tests/test_calendar.py
+python3 tests/test_islands.py
 omarchy plugin validate .
 ```
 

@@ -8,6 +8,7 @@ import Qt.labs.folderlistmodel
 import qs.Commons as Commons
 import "TimerModel.js" as Model
 import "Extras.js" as Extras
+import "."
 
 // One instance for the whole shell, so every monitor shows the same timer and
 // a finished one is announced once.
@@ -197,7 +198,10 @@ Item {
     printErrors: false
   }
 
+  Component.onDestruction: if (Shared.service === root) Shared.service = null
+
   Component.onCompleted: {
+    Shared.service = root
     Quickshell.execDetached(["mkdir", "-p", stateDir])
     timer = Model.parse(file.text())
     todos = Extras.todos(todoFile.text())

@@ -5,12 +5,13 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "TimerModel.js" as Model
+import "."
 
 BarWidget {
   id: root
   moduleName: "lrdb.pill"
 
-  readonly property var service: bar && bar.shell ? bar.shell.serviceFor("lrdb.pill") : null
+  readonly property var service: Shared.service
   readonly property var player: service ? service.player : null
   readonly property string phase: service ? service.phase : "idle"
   readonly property bool timing: phase !== "idle"
