@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "lrdb.pill",
+  "name": "Pill",
+  "version": "0.1.0",
+  "author": "lrdb",
+  "description": "A bar pill for music and a timer that opens into a panel",
+  "kinds": ["service", "bar-widget"],
+  "entryPoints": { "service": "Service.qml", "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Pill",
+    "description": "Now playing and a countdown timer",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "center"
+  }
+}

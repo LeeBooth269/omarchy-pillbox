@@ -1,0 +1,13 @@
+{
+  "tooltip": "Music and timer",
+  "nothingPlaying": "Nothing playing",
+  "timer": "Timer",
+  "minutes": "%1 min",
+  "pause": "Pause",
+  "resume": "Resume",
+  "cancel": "Cancel",
+  "dismiss": "Dismiss",
+  "addMinute": "+1 min",
+  "done": "Time's up",
+  "doneBody": "Your %1 minute timer has finished"
+}
