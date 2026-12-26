@@ -8,6 +8,7 @@ import Qt.labs.folderlistmodel
 import qs.Commons as Commons
 import "TimerModel.js" as Model
 import "Extras.js" as Extras
+import "Command.js" as Command
 import "."
 
 // One instance for the whole shell, so every monitor shows the same timer and
@@ -136,7 +137,83 @@ Item {
   }
   function removeTodo(index) { saveTodos(todos.filter(function(_, i) { return i !== index })) }
 
-  property var event: null
+  property var calendarEvent: null
+  property var myEvents: []
+  readonly property var event: {
+    var mine = Command.upcoming(myEvents, minute)[0]
+    if (!mine) return calendarEvent
+    return calendarEvent && calendarEvent.start < mine.start ? calendarEvent : mine
+  }
+  FileView { id: eventFile; path: root.stateDir + "/events.json"; blockLoading: true; printErrors: false }
+  function saveEvents(next) { myEvents = Command.upcoming(next, Date.now()); eventFile.setText(JSON.stringify(myEvents)) }
+  function removeEvent(index) { saveEvents(myEvents.filter(function(_, i) { return i !== index })) }
+
+  function run(line) {
+    var c = Command.parse(line, Date.now())
+    if (c.kind === "timer") { endFocus(); start(c.minutes) }
+    else if (c.kind === "focus") startFocus(c.minutes)
+    else if (c.kind === "open") Quickshell.execDetached(["xdg-open", c.url])
+    else if (c.kind === "todo") addTodo(c.text)
+    else if (c.kind === "event") {
+      minute = Date.now()
+      saveEvents(myEvents.concat([{ title: c.title, start: c.start, allDay: c.allDay }]))
+      announce("added", "\u{F00ED}", strings.t("eventAdded").arg(c.title), "", 3000)
+    }
+  }
+
+  // Focus: a timer with notifications silenced until it ends.
+  property bool focusing: false
+  FileView { id: focusFile; path: root.stateDir + "/focus"; blockLoading: true; printErrors: false }
+  function dnd(on) { Quickshell.execDetached(["sh", "-c", "omarchy-shell notifications setDnd \"$1\"; omarchy-shell -q omarchy.indicators refresh", "sh", on ? "on" : "off"]) }
+  function startFocus(minutes) {
+    var next = Model.start(minutes, Date.now())
+    if (Model.phase(next) !== "running") return
+    save(next)
+    // Do not switch off a silence you had already chosen.
+    if (!focusing) dndBefore.running = true
+  }
+  Process {
+    id: dndBefore
+    command: ["omarchy-shell", "notifications", "isDnd"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        if (text.trim() !== "off" || root.phase === "idle") return
+        root.focusing = true
+        focusFile.setText("1")
+        root.dnd(true)
+      }
+    }
+  }
+  function endFocus() {
+    if (!focusing) return
+    focusing = false
+    focusFile.setText("")
+    dnd(false)
+  }
+
+  // Files parked on the pill, to drag into another program later.
+  property var files: []
+  FileView { id: filesFile; path: root.stateDir + "/files.json"; blockLoading: true; printErrors: false }
+  function saveFiles(next) { files = next.slice(-12); filesFile.setText(JSON.stringify(files)) }
+  function addFiles(urls) {
+    var next = files.slice()
+    for (var i = 0; i < urls.length; i++) {
+      var u = String(urls[i])
+      if (u.indexOf("file://") === 0 && next.indexOf(u) === -1) next.push(u)
+    }
+    saveFiles(next)
+  }
+  function removeFile(url) { saveFiles(files.filter(function(f) { return f !== url })) }
+
+  // Loudness of what is playing, for the wave in the pill.
+  property var levels: [0, 0, 0, 0, 0]
+  PwNodePeakMonitor { id: peak; node: root.sink; enabled: !!root.player && root.player.isPlaying }
+  Timer {
+    interval: 90
+    repeat: true
+    running: peak.enabled && !Commons.Style.reduceMotion
+    onTriggered: root.levels = root.levels.slice(1).concat([Math.min(1, Math.sqrt(peak.peak))])
+  }
   readonly property string calendars: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/omarchy-pill/calendars"
   Process {
     id: calendarProc
@@ -145,9 +222,9 @@ Item {
       onStreamFinished: {
         try {
           var v = JSON.parse(text)
-          root.event = v && v.start ? v : null
+          root.calendarEvent = v && v.start ? v : null
         } catch (e) {
-          root.event = null
+          root.calendarEvent = null
         }
       }
     }
@@ -174,13 +251,14 @@ Item {
   function start(minutes) { save(Model.start(minutes, Date.now())) }
   function toggle() { save(Model.toggle(timer, Date.now())) }
   function add(minutes) { save(Model.add(timer, minutes, Date.now())) }
-  function cancel() { save(Model.idle()) }
+  function cancel() { save(Model.idle()); endFocus() }
 
   function update() {
     now = Date.now()
     var next = Model.tick(timer, now)
     if (next === timer) return
     save(next)
+    endFocus()
     Quickshell.execDetached(["omarchy-notification-send", strings.t("done"),
       strings.t("doneBody").arg(Commons.I18n.formatNumber(Math.round(next.total / 60000)))])
   }
@@ -208,6 +286,10 @@ Item {
     todos = Extras.todos(todoFile.text())
     calendarProc.running = true
     sampling.load()
+    myEvents = Command.upcoming(Command.list(eventFile.text()), Date.now())
+    files = Command.list(filesFile.text()).filter(function(f) { return typeof f === "string" })
+    focusing = focusFile.text() === "1"
+    if (phase === "idle") endFocus()
     update()
   }
 
@@ -229,6 +311,7 @@ Item {
     function panel(): void { root.panelRequested() }
     function stats(): void { root.statsRequested() }
     function todo(text: string): void { root.addTodo(text) }
+    function run(line: string): void { root.run(line) }
     function calendar(): void { calendarProc.running = true }
   }
 }

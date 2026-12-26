@@ -85,7 +85,7 @@ BarWidget {
     radius: height / 2
     color: root.bar ? Style.normalFillFor(root.phase === "done" ? root.bar.urgent : root.bar.barForeground, Commons.Color.accent) : "transparent"
     clip: true
-    Behavior on width { NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic } }
+    Behavior on width { NumberAnimation { duration: Style.duration(280); easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
 
     Row {
       id: row
@@ -109,6 +109,23 @@ BarWidget {
         font.family: root.bar ? root.bar.fontFamily : ""
         font.pixelSize: Style.font.body
       }
+      Row {
+        anchors.verticalCenter: parent.verticalCenter
+        height: Style.font.body
+        spacing: 2
+        visible: root.playing && !root.vertical && !root.notice && !root.timing
+        Repeater {
+          model: 5
+          Rectangle {
+            required property int index
+            anchors.verticalCenter: parent.verticalCenter
+            width: 2
+            radius: 1
+            height: 3 + (root.service ? root.service.levels[index] : 0) * (Style.font.body - 3)
+            color: root.bar ? root.bar.barForeground : "transparent"
+          }
+        }
+      }
       Text {
         textFormat: Text.PlainText
         anchors.verticalCenter: parent.verticalCenter
@@ -120,6 +137,17 @@ BarWidget {
         font.family: root.bar ? root.bar.fontFamily : ""
         font.pixelSize: Style.font.body
       }
+    }
+  }
+
+  DropArea {
+    anchors.fill: parent
+    enabled: !root.statsMode && !!root.service
+    onDropped: function(drop) {
+      if (!drop.hasUrls) return
+      root.service.addFiles(drop.urls)
+      drop.accept(Qt.CopyAction)
+      root.popupOpen = true
     }
   }
 
@@ -162,6 +190,10 @@ BarWidget {
       spacing: Style.space(10)
       focus: true
       Keys.onEscapePressed: root.close()
+
+      transformOrigin: Item.Top
+      scale: root.popupOpen ? 1 : 0.9
+      Behavior on scale { NumberAnimation { duration: Style.duration(280); easing.type: Easing.OutBack; easing.overshoot: 2 } }
 
       Row {
         width: parent.width
@@ -302,11 +334,39 @@ BarWidget {
         textFormat: Text.PlainText
         width: parent.width
         wrapMode: Text.Wrap
-        visible: !!root.event
+        visible: !!root.event && (!root.service || root.service.myEvents.length === 0 || root.event === root.service.calendarEvent)
         text: root.event ? "󰃭  " + root.when(root.event) + "  ·  " + root.event.title : ""
         color: Commons.Color.popups.text
         font.family: Style.font.family
         font.pixelSize: Style.font.body
+      }
+
+      // Events you typed in; the cross removes one.
+      Repeater {
+        model: root.service ? root.service.myEvents.slice(0, 5) : []
+        Row {
+          id: eventRow
+          required property var modelData
+          required property int index
+          width: column.width
+          spacing: Style.space(6)
+          Text {
+            textFormat: Text.PlainText
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - drop.width - parent.spacing
+            elide: Text.ElideRight
+            text: "󰃭  " + root.when(eventRow.modelData) + "  ·  " + eventRow.modelData.title
+            color: Commons.Color.popups.text
+            font.family: Style.font.family
+            font.pixelSize: Style.font.body
+          }
+          Button {
+            id: drop
+            iconText: "󰅖"
+            foreground: Commons.Color.popups.text
+            onClicked: root.service.removeEvent(eventRow.index)
+          }
+        }
       }
 
       PanelSeparator { foreground: Commons.Color.popups.text }
@@ -344,9 +404,56 @@ BarWidget {
         id: todoInput
         width: parent.width
         foreground: Commons.Color.popups.text
-        placeholderText: strings.t("addTodo")
-        onAccepted: { root.service.addTodo(text); text = "" }
+        placeholderText: strings.t("command")
+        onAccepted: { root.service.run(text); text = "" }
         Keys.onEscapePressed: root.close()
+      }
+
+      // Parked files: drag one into another program, click to open.
+      Repeater {
+        model: root.service ? root.service.files : []
+        Row {
+          id: fileRow
+          required property string modelData
+          width: column.width
+          spacing: Style.space(6)
+
+          Text {
+            id: fileName
+            textFormat: Text.PlainText
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - unpark.width - parent.spacing
+            elide: Text.ElideMiddle
+            text: {
+              var name = fileRow.modelData.split("/").pop()
+              try { name = decodeURIComponent(name) } catch (e) {}
+              return "󰈔  " + name
+            }
+            color: Commons.Color.popups.text
+            font.family: Style.font.family
+            font.pixelSize: Style.font.body
+
+            Drag.active: fileDrag.drag.active
+            Drag.dragType: Drag.Automatic
+            Drag.supportedActions: Qt.CopyAction
+            Drag.mimeData: ({ "text/uri-list": fileRow.modelData })
+
+            MouseArea {
+              id: fileDrag
+              anchors.fill: parent
+              cursorShape: Qt.OpenHandCursor
+              drag.target: fileProxy
+              onClicked: Quickshell.execDetached(["xdg-open", fileRow.modelData])
+            }
+            Item { id: fileProxy }
+          }
+          Button {
+            id: unpark
+            iconText: "󰅖"
+            foreground: Commons.Color.popups.text
+            onClicked: root.service.removeFile(fileRow.modelData)
+          }
+        }
       }
 
       // The newest screenshot: click to open, or drag it into another program.

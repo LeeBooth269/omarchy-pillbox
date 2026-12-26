@@ -62,6 +62,19 @@ pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/lrdb.pill/hypr/isla
 `omarchy bar reset` goes back to the stock bar. A cloned bar does not receive Omarchy's updates: after an update,
 run `bar/islands.py --undo` and then `bar/islands.py` again.
 
+## Typing into the panel
+
+| Type | Does |
+|---|---|
+| `Dentist at 3pm tomorrow`, `Lunch friday 12:30`, `Call mum in 2 hours` | adds an event |
+| `timer 10` | starts a timer |
+| `focus 25` | starts a timer with notifications silenced until it ends |
+| `yt lo-fi`, `gh rust`, `g weather` | searches YouTube, GitHub or Google |
+| anything else, or `todo …` | adds a to-do |
+
+The same works from a terminal: `omarchy-shell lrdb.pill run "focus 25"`. Drop files on the pill to park them,
+then drag them from the panel into another program.
+
 ## System islands
 
 Memory, processor, disk, today's GitHub contributions and screen time. Add a second copy of the widget to
@@ -88,6 +101,7 @@ Repeating events are supported in their simple forms; moved single occurrences a
 node tests/timer.test.js
 node tests/extras.test.js
 node tests/stats.test.js
+node tests/command.test.js
 python3 tests/test_calendar.py
 python3 tests/test_islands.py
 omarchy plugin validate .
