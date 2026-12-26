@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Hyprland
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -17,14 +19,41 @@ BarWidget {
   readonly property string title: player ? (player.trackTitle || "") : ""
   readonly property string artist: player ? (player.trackArtist || "") : ""
 
-  readonly property string glyph: phase === "done" ? "󰀠" : phase === "paused" ? "󰏤"
-    : timing ? "󰔛" : playing ? "󰐊" : player ? "󰏤" : "󰝚"
-  readonly property string label: phase === "done" ? strings.t("done")
+  readonly property var notice: service ? service.notice : null
+  readonly property var event: service ? service.event : null
+  // The next event takes the pill in the hour before it.
+  readonly property bool eventSoon: !!event && !event.allDay
+    && event.start * 1000 - service.minute < 3600000 && event.start * 1000 >= service.minute - 60000
+
+  readonly property string glyph: notice ? notice.glyph
+    : phase === "done" ? "󰀠" : phase === "paused" ? "󰏤"
+    : timing ? "󰔛" : playing ? "󰐊" : eventSoon ? "󰃭" : player ? "󰏤" : "󰝚"
+  readonly property string label: notice ? notice.text
+    : phase === "done" ? strings.t("done")
     : timing ? Model.clock(service.timeLeft)
-    : player ? title + (artist ? "  ·  " + artist : "") : ""
+    : playing || (player && !eventSoon) ? title + (artist ? "  ·  " + artist : "")
+    : eventSoon ? when(event) + "  " + event.title : ""
+
+  function when(e) {
+    var d = new Date(e.start * 1000)
+    var locale = Qt.locale(Commons.I18n.formatLocale)
+    var today = d.toDateString() === new Date().toDateString()
+    if (e.allDay) return today ? strings.t("today") : d.toLocaleDateString(locale, "ddd d MMM")
+    return d.toLocaleString(locale, today ? "HH:mm" : "ddd d MMM HH:mm")
+  }
 
   property bool popupOpen: false
   function close() { popupOpen = false }
+
+  // Only the bar on the focused monitor answers.
+  Connections {
+    target: root.service
+    function onPanelRequested() {
+      var screen = root.QsWindow.window ? root.QsWindow.window.screen : null
+      var focused = Hyprland.focusedMonitor
+      if (!screen || !focused || screen.name === focused.name) root.popupOpen = !root.popupOpen
+    }
+  }
 
   Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
@@ -57,6 +86,15 @@ BarWidget {
       Text {
         textFormat: Text.PlainText
         anchors.verticalCenter: parent.verticalCenter
+        visible: text !== "" && !root.vertical
+        text: !root.service ? "" : (root.service.micInUse ? "󰍬" : "") + (root.service.cameraInUse ? " 󰄀" : "")
+        color: root.bar ? root.bar.urgent : "transparent"
+        font.family: root.bar ? root.bar.fontFamily : ""
+        font.pixelSize: Style.font.body
+      }
+      Text {
+        textFormat: Text.PlainText
+        anchors.verticalCenter: parent.verticalCenter
         visible: !root.vertical && text !== ""
         width: Math.min(implicitWidth, Style.space(200))
         elide: Text.ElideRight
@@ -73,7 +111,8 @@ BarWidget {
     cursorShape: Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
     onClicked: function(mouse) {
-      if (mouse.button === Qt.LeftButton) root.popupOpen = !root.popupOpen
+      if (mouse.button === Qt.LeftButton && root.notice && root.notice.kind === "shot") { root.service.dismissNotice(); root.popupOpen = true }
+      else if (mouse.button === Qt.LeftButton) root.popupOpen = !root.popupOpen
       else if (mouse.button === Qt.MiddleButton) { if (root.player && root.player.canGoNext) root.player.next() }
       else if (root.phase === "done") root.service.cancel()
       else if (root.timing) root.service.toggle()
@@ -89,8 +128,9 @@ BarWidget {
     onTriggered: root.player.positionChanged()
   }
 
-  PopupCard {
+  KeyboardPanel {
     id: popup
+    focusTarget: column
     anchorItem: root
     bar: root.bar
     owner: root
@@ -102,6 +142,8 @@ BarWidget {
       id: column
       width: parent.width
       spacing: Style.space(10)
+      focus: true
+      Keys.onEscapePressed: root.close()
 
       Row {
         width: parent.width
@@ -234,6 +276,85 @@ BarWidget {
           foreground: Commons.Color.popups.text
           onClicked: root.service.cancel()
         }
+      }
+
+      PanelSeparator { visible: !!root.event; foreground: Commons.Color.popups.text }
+
+      Text {
+        textFormat: Text.PlainText
+        width: parent.width
+        wrapMode: Text.Wrap
+        visible: !!root.event
+        text: root.event ? "󰃭  " + root.when(root.event) + "  ·  " + root.event.title : ""
+        color: Commons.Color.popups.text
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+      }
+
+      PanelSeparator { foreground: Commons.Color.popups.text }
+
+      Repeater {
+        model: root.service ? root.service.todos : []
+
+        Row {
+          id: todoRow
+          required property string modelData
+          required property int index
+          width: column.width
+          spacing: Style.space(6)
+
+          Button {
+            id: tick
+            iconText: "󰄱"
+            foreground: Commons.Color.popups.text
+            onClicked: root.service.removeTodo(todoRow.index)
+          }
+          Text {
+            textFormat: Text.PlainText
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - tick.width - parent.spacing
+            wrapMode: Text.Wrap
+            text: todoRow.modelData
+            color: Commons.Color.popups.text
+            font.family: Style.font.family
+            font.pixelSize: Style.font.body
+          }
+        }
+      }
+
+      TextField {
+        id: todoInput
+        width: parent.width
+        foreground: Commons.Color.popups.text
+        placeholderText: strings.t("addTodo")
+        onAccepted: { root.service.addTodo(text); text = "" }
+        Keys.onEscapePressed: root.close()
+      }
+
+      // The newest screenshot: click to open, or drag it into another program.
+      Image {
+        id: thumb
+        width: parent.width
+        height: visible ? Style.space(120) : 0
+        visible: !!root.service && String(root.service.shot) !== ""
+        source: popup.visible && visible ? root.service.shot : ""
+        sourceSize.height: Style.space(240)
+        fillMode: Image.PreserveAspectFit
+        asynchronous: true
+
+        Drag.active: dragArea.drag.active
+        Drag.dragType: Drag.Automatic
+        Drag.supportedActions: Qt.CopyAction
+        Drag.mimeData: ({ "text/uri-list": root.service ? String(root.service.shot) : "" })
+
+        MouseArea {
+          id: dragArea
+          anchors.fill: parent
+          cursorShape: Qt.OpenHandCursor
+          drag.target: dragProxy
+          onClicked: root.service.openShot()
+        }
+        Item { id: dragProxy }
       }
     }
   }

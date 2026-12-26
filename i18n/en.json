@@ -9,5 +9,8 @@
   "dismiss": "Dismiss",
   "addMinute": "+1 min",
   "done": "Time's up",
-  "doneBody": "Your %1 minute timer has finished"
+  "doneBody": "Your %1 minute timer has finished",
+  "newPicture": "New picture",
+  "today": "Today",
+  "addTodo": "Add a to-do and press Enter"
 }

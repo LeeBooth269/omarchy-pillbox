@@ -1,6 +1,6 @@
 # Pill
 
-An Omarchy bar plugin: one pill showing what's playing or a running timer, which opens into a panel.
+An Omarchy bar plugin: one pill showing what's playing, a timer, the next event and what just happened, which opens into a panel.
 Inspired by the pill in [Smooth](https://github.com/fursonek/smooth), a shell for Windows; no code from it is used.
 
 ## Install
@@ -27,10 +27,28 @@ omarchy-shell lrdb.pill toggle
 omarchy-shell lrdb.pill cancel
 ```
 
+## What the pill shows
+
+Volume changes, notifications, a new picture in `~/Pictures`, a timer, music, or the next event in the hour before it.
+A red icon marks a microphone or camera in use. The panel holds the player, timer, next event, to-do list and newest
+picture (click to open, or drag it out).
+
+Login codes are left to Omarchy's own notification pop-up: it blanks them before saving, so the pill never sees them.
+
+## Calendar
+
+Put one `.ics` address or file path per line in `~/.config/omarchy-pill/calendars`, then run
+`omarchy-shell lrdb.pill calendar`. The file stays outside this repository, because such addresses are secret.
+Repeating events are supported in their simple forms; moved single occurrences and rules like "second Tuesday" are not.
+
+`omarchy-shell lrdb.pill panel` opens the panel, and `omarchy-shell lrdb.pill todo "Buy milk"` adds a to-do.
+
 ## Develop
 
 ```bash
 node tests/timer.test.js
+node tests/extras.test.js
+python3 tests/test_calendar.py
 omarchy plugin validate .
 ```
 
