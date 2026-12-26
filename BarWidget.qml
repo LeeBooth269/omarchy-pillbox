@@ -12,8 +12,9 @@ BarWidget {
   moduleName: "lrdb.pill"
 
   readonly property var service: Shared.service
-  // A second copy of this widget, set to "stats", shows the system islands instead.
-  readonly property bool statsMode: setting("show", "") === "stats"
+  // A further copy of this widget, set to "stats", "apps" or "wallpaper", is that island instead.
+  readonly property string island: setting("show", "")
+  readonly property bool statsMode: island !== ""
   readonly property var player: service ? service.player : null
   readonly property string phase: service ? service.phase : "idle"
   readonly property bool timing: phase !== "idle"
@@ -48,6 +49,14 @@ BarWidget {
   property bool popupOpen: false
   function close() { popupOpen = false }
 
+  // Remember where the pill is, for pictures flying into it.
+  onNoticeChanged: {
+    if (statsMode || !notice || notice.kind !== "shot") return
+    var at = pill.mapToItem(null, pill.width / 2, pill.height / 2)
+    Shared.pillX = at.x
+    Shared.pillY = at.y
+  }
+
   // Only the bar on the focused monitor answers.
   Connections {
     target: root.statsMode ? null : root.service
@@ -67,13 +76,22 @@ BarWidget {
     id: stats
     anchors.fill: parent
     active: root.statsMode && !!root.bar
-    sourceComponent: StatsIslands {
+    sourceComponent: root.island === "apps" ? appsIsland : root.island === "wallpaper" ? wallpaperIsland : statsIslands
+  }
+  Component {
+    id: statsIslands
+    StatsIslands {
       bar: root.bar
       service: root.service
       sampler: root.service ? root.service.sampler : null
       vertical: root.vertical
       barSize: root.barSize
     }
+  }
+  Component { id: appsIsland; AppsIsland { bar: root.bar; vertical: root.vertical; barSize: root.barSize } }
+  Component {
+    id: wallpaperIsland
+    WallpaperIsland { bar: root.bar; service: root.service; vertical: root.vertical; barSize: root.barSize }
   }
 
   Rectangle {
@@ -176,7 +194,7 @@ BarWidget {
 
   KeyboardPanel {
     id: popup
-    focusTarget: column
+    focusTarget: Shared.wantInput ? todoInput : column
     anchorItem: root
     bar: root.bar
     owner: root

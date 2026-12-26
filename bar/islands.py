@@ -12,16 +12,25 @@ import sys
 
 ID = f"{getpass.getuser()}.bar"
 BAR = os.path.expanduser(f"~/.config/omarchy/plugins/{ID}/Bar.qml")
-MARK = "// pill-islands"
+MARK = "// pill-islands v2"
 
 ISLAND = f'''  {MARK}
   component Island: Rectangle {{
     readonly property int pad: Style.space(6)
     height: root.barSize - Style.space(4)
     radius: height / 2
-    color: Qt.rgba(root.background.r, root.background.g, root.background.b, 0.6)
+    // The wallpaper's colour, when the pill writes one.
+    readonly property color tint: /^#[0-9a-fA-F]{{6}}$/.test(tintFile.text.trim()) ? tintFile.text.trim() : root.background
+    readonly property bool tinted: tintFile.text.trim() !== ""
+    readonly property color fill: Qt.tint(root.background, Qt.rgba(tint.r, tint.g, tint.b, tinted ? 0.25 : 0))
+    color: Qt.rgba(fill.r, fill.g, fill.b, 0.6)
     border.width: 1
-    border.color: Qt.rgba(root.barForeground.r, root.barForeground.g, root.barForeground.b, 0.18)
+    border.color: tinted ? Qt.rgba(tint.r, tint.g, tint.b, 0.6)
+      : Qt.rgba(root.barForeground.r, root.barForeground.g, root.barForeground.b, 0.18)
+    Commons.WatchedFile {{
+      id: tintFile
+      path: Quickshell.env("HOME") + "/.local/state/omarchy-pill/tint"
+    }}
   }}
 
   component CenterSections: Item {{'''
@@ -99,6 +108,13 @@ def main():
         run("omarchy", "plugin", "clone", "omarchy.bar")
     with open(BAR) as handle:
         source = handle.read()
+    # An older patch is replaced with a fresh copy of the stock bar.
+    if MARK not in source and "// pill-islands" in source:
+        run("omarchy", "bar", "reset")
+        run("omarchy", "plugin", "remove", ID, "--yes")
+        run("omarchy", "plugin", "clone", "omarchy.bar")
+        with open(BAR) as handle:
+            source = handle.read()
     if MARK not in source:
         with open(BAR, "w") as handle:
             handle.write(patched(source))

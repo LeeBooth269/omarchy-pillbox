@@ -1,0 +1,144 @@
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import qs.Commons
+import qs.Commons as Commons
+import qs.Ui
+
+// An icon per window. Hover for a live preview that can send it to a workspace.
+Item {
+  id: root
+
+  required property QtObject bar
+  property bool vertical: false
+  property int barSize: 0
+
+  property var shown: null
+  property Item anchor: root
+  property bool popupOpen: false
+  function close() { popupOpen = false; shown = null }
+
+  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+
+  readonly property var windows: ToplevelManager.toplevels.values
+
+  function iconFor(appId) {
+    var entry = DesktopEntries.heuristicLookup(appId)
+    return Quickshell.iconPath(entry && entry.icon ? entry.icon : appId, "application-x-executable")
+  }
+
+  function sendTo(toplevel, workspace) {
+    var match = Hyprland.toplevels.values.filter(function(t) { return t.wayland === toplevel })[0]
+    var address = match ? String(match.address).replace(/^0x/, "") : ""
+    if (!/^[0-9a-f]+$/.test(address)) return
+    Quickshell.execDetached(["hyprctl", "dispatch",
+      "hl.dsp.window.move({ workspace = " + Number(workspace) + ", window = \"address:0x" + address + "\", follow = false })"])
+    close()
+  }
+
+  implicitWidth: vertical ? barSize : row.width
+  implicitHeight: vertical ? row.height : barSize
+
+  // Time to move the pointer from the icon to the preview.
+  Timer {
+    interval: 350
+    running: root.popupOpen && !popup.containsMouse && !hover.hovered
+    onTriggered: root.close()
+  }
+  HoverHandler { id: hover }
+
+  Grid {
+    id: row
+    anchors.centerIn: parent
+    columns: root.vertical ? 1 : Math.max(1, root.windows.length)
+
+    Repeater {
+      model: root.windows
+      Item {
+        id: icon
+        required property var modelData
+        width: Style.space(26)
+        height: Style.space(26)
+
+        Image {
+          anchors.centerIn: parent
+          width: Style.space(18)
+          height: width
+          sourceSize: Qt.size(width * 2, height * 2)
+          source: root.iconFor(icon.modelData.appId)
+          scale: area.containsMouse ? 1.3 : 1
+          opacity: icon.modelData.activated || area.containsMouse ? 1 : 0.7
+          Behavior on scale { NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutBack } }
+        }
+        MouseArea {
+          id: area
+          anchors.fill: parent
+          hoverEnabled: true
+          acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+          cursorShape: Qt.PointingHandCursor
+          onEntered: { root.shown = icon.modelData; root.anchor = icon; root.popupOpen = true }
+          onClicked: function(mouse) {
+            if (mouse.button === Qt.MiddleButton) icon.modelData.close()
+            else { root.close(); icon.modelData.activate() }
+          }
+        }
+      }
+    }
+  }
+
+  PopupCard {
+    id: popup
+    anchorItem: root.anchor
+    bar: root.bar
+    owner: root
+    triggerMode: "hover"
+    open: root.popupOpen && !!root.shown
+    contentWidth: popup.fittedContentWidth(Style.space(300))
+    contentHeight: popup.fittedContentHeight(column.implicitHeight)
+
+    Column {
+      id: column
+      width: parent.width
+      spacing: Style.space(6)
+
+      Text {
+        textFormat: Text.PlainText
+        width: parent.width
+        elide: Text.ElideRight
+        text: root.shown ? root.shown.title : ""
+        color: Commons.Color.popups.text
+        font.family: Style.font.family
+        font.pixelSize: Style.font.bodySmall
+      }
+      ScreencopyView {
+        anchors.horizontalCenter: parent.horizontalCenter
+        captureSource: popup.visible ? root.shown : null
+        live: true
+        constraintSize: Qt.size(column.width, Style.space(180))
+        MouseArea { anchors.fill: parent; onClicked: { var w = root.shown; root.close(); w.activate() } }
+      }
+      Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: Style.space(4)
+        Text {
+          textFormat: Text.PlainText
+          anchors.verticalCenter: parent.verticalCenter
+          text: strings.t("moveTo")
+          color: Commons.Color.popups.text
+          font.family: Style.font.family
+          font.pixelSize: Style.font.bodySmall
+        }
+        Repeater {
+          model: 5
+          Button {
+            required property int index
+            text: String(index + 1)
+            foreground: Commons.Color.popups.text
+            onClicked: root.sendTo(root.shown, index + 1)
+          }
+        }
+      }
+    }
+  }
+}

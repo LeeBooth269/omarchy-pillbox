@@ -20,5 +20,9 @@
   "screenToday": "Screen time today: %1",
   "screenWeek": "Last 7 days: %1",
   "command": "To-do, event, timer 10, yt \u2026",
-  "eventAdded": "Added: %1"
+  "eventAdded": "Added: %1",
+  "wallpaper": "Wallpaper (right click: next)",
+  "tintOn": "Tint islands from wallpaper",
+  "tintOff": "Use theme colours",
+  "moveTo": "Move to"
 }

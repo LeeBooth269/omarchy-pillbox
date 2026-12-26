@@ -6,10 +6,20 @@ Inspired by the pill in [Smooth](https://github.com/fursonek/smooth), a shell fo
 ## Install
 
 ```bash
+gh auth login && gh auth setup-git    # once, as this repository is private
 omarchy plugin add <this repo's git URL> --enable
+python3 ~/.config/omarchy/plugins/lrdb.pill/install.py
 ```
 
-Update later with `omarchy plugin update lrdb.pill`.
+The last step adds the key bindings and islands, and builds the islands bar. It backs up what it edits.
+
+Update later with `omarchy plugin update lrdb.pill`, then run `install.py` again.
+
+## More islands
+
+`install.py` also adds window icons (hover for a live preview, send it to workspace 1–5, middle click to close) and a
+wallpaper button (click for the theme's backgrounds, right click for the next). Its panel can tint the islands with the
+wallpaper's colour. `Super+Alt+P` opens the pill's panel ready to type.
 
 ## Use
 
@@ -104,6 +114,7 @@ node tests/stats.test.js
 node tests/command.test.js
 python3 tests/test_calendar.py
 python3 tests/test_islands.py
+python3 tests/test_install.py
 omarchy plugin validate .
 ```
 

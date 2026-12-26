@@ -123,6 +123,7 @@ Item {
       var url = folder.get(0, "fileUrl")
       if (!(folder.get(0, "fileModified").getTime() >= root.startedAt) || url === root.shot) return
       root.shot = url
+      flyer.fly(url)
       root.announce("shot", "\u{F02E9}", strings.t("newPicture"), "", 8000)
     }
   }
@@ -286,6 +287,7 @@ Item {
     todos = Extras.todos(todoFile.text())
     calendarProc.running = true
     sampling.load()
+    tint.load()
     myEvents = Command.upcoming(Command.list(eventFile.text()), Date.now())
     files = Command.list(filesFile.text()).filter(function(f) { return typeof f === "string" })
     focusing = focusFile.text() === "1"
@@ -294,6 +296,10 @@ Item {
   }
 
   Switcher { id: switcher }
+  Flyer { id: flyer }
+  Tint { id: tint; stateDir: root.stateDir }
+  readonly property bool tintOn: tint.on
+  function setTint(on) { tint.set(on) }
   readonly property alias sampler: sampling
   Sampler { id: sampling; stateDir: root.stateDir }
   GlobalShortcut { appid: "omarchy-pill"; name: "next"; onPressed: switcher.step(1) }
@@ -308,7 +314,10 @@ Item {
     function cancel(): void { root.cancel() }
     function switcherNext(): void { switcher.step(1) }
     function switcherCancel(): void { switcher.cancel() }
-    function panel(): void { root.panelRequested() }
+    function panel(): void { Shared.wantInput = false; root.panelRequested() }
+    function command(): void { Shared.wantInput = true; root.panelRequested() }
+    function tint(on: string): void { root.setTint(on === "on") }
+    function fly(): void { if (String(root.shot)) flyer.fly(root.shot) }
     function stats(): void { root.statsRequested() }
     function todo(text: string): void { root.addTodo(text) }
     function run(line: string): void { root.run(line) }
