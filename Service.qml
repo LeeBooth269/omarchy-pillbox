@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
@@ -204,11 +205,19 @@ Item {
     update()
   }
 
+  Switcher { id: switcher }
+  GlobalShortcut { appid: "omarchy-pill"; name: "next"; onPressed: switcher.step(1) }
+  GlobalShortcut { appid: "omarchy-pill"; name: "previous"; onPressed: switcher.step(-1) }
+  // A release binding may report either edge; committing twice does nothing.
+  GlobalShortcut { appid: "omarchy-pill"; name: "commit"; onPressed: switcher.commit(); onReleased: switcher.commit() }
+
   IpcHandler {
     target: "lrdb.pill"
     function start(minutes: string): void { root.start(minutes) }
     function toggle(): void { root.toggle() }
     function cancel(): void { root.cancel() }
+    function switcherNext(): void { switcher.step(1) }
+    function switcherCancel(): void { switcher.cancel() }
     function panel(): void { root.panelRequested() }
     function todo(text: string): void { root.addTodo(text) }
     function calendar(): void { calendarProc.running = true }

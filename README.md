@@ -35,6 +35,17 @@ picture (click to open, or drag it out).
 
 Login codes are left to Omarchy's own notification pop-up: it blanks them before saving, so the pill never sees them.
 
+## Alt+Tab
+
+Live previews of your windows. Add this line to `~/.config/hypr/bindings.lua`; it replaces Omarchy's plain window cycling,
+and does nothing if the plugin is removed:
+
+```lua
+pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/lrdb.pill/hypr/bindings.lua")
+```
+
+Hold Alt and press Tab to move, release Alt to switch, Escape to stay.
+
 ## Calendar
 
 Put one `.ics` address or file path per line in `~/.config/omarchy-pill/calendars`, then run
