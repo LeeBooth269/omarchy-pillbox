@@ -31,7 +31,7 @@ BarWidget {
 
   readonly property string glyph: notice ? notice.glyph
     : phase === "done" ? "󰀠" : phase === "paused" ? "󰏤"
-    : timing ? "󰔛" : playing ? "󰐊" : eventSoon ? "󰃭" : player ? "󰏤" : "󰝚"
+    : timing ? "󰔛" : playing ? "󰐊" : eventSoon ? "󰃭" : player ? "󰏤" : "\u{F0402}"
   readonly property string label: notice ? notice.text
     : phase === "done" ? strings.t("done")
     : timing ? Model.clock(service.timeLeft)
