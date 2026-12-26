@@ -62,6 +62,18 @@ pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/lrdb.pill/hypr/isla
 `omarchy bar reset` goes back to the stock bar. A cloned bar does not receive Omarchy's updates: after an update,
 run `bar/islands.py --undo` and then `bar/islands.py` again.
 
+## System islands
+
+Memory, processor, disk, today's GitHub contributions and screen time. Add a second copy of the widget to
+`~/.config/omarchy/shell.json`, for example in `bar.layout.left`:
+
+```json
+{ "id": "lrdb.pill", "show": "stats" }
+```
+
+Click for details, or run `omarchy-shell lrdb.pill stats`. GitHub is asked every 15 minutes through your `gh` sign-in. Screen time counts the focused app
+until you have been idle for 5 minutes, keeps 7 days, and stays on this machine.
+
 ## Calendar
 
 Put one `.ics` address or file path per line in `~/.config/omarchy-pill/calendars`, then run
@@ -75,6 +87,7 @@ Repeating events are supported in their simple forms; moved single occurrences a
 ```bash
 node tests/timer.test.js
 node tests/extras.test.js
+node tests/stats.test.js
 python3 tests/test_calendar.py
 python3 tests/test_islands.py
 omarchy plugin validate .

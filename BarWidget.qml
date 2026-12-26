@@ -12,6 +12,8 @@ BarWidget {
   moduleName: "lrdb.pill"
 
   readonly property var service: Shared.service
+  // A second copy of this widget, set to "stats", shows the system islands instead.
+  readonly property bool statsMode: setting("show", "") === "stats"
   readonly property var player: service ? service.player : null
   readonly property string phase: service ? service.phase : "idle"
   readonly property bool timing: phase !== "idle"
@@ -48,7 +50,7 @@ BarWidget {
 
   // Only the bar on the focused monitor answers.
   Connections {
-    target: root.service
+    target: root.statsMode ? null : root.service
     function onPanelRequested() {
       var screen = root.QsWindow.window ? root.QsWindow.window.screen : null
       var focused = Hyprland.focusedMonitor
@@ -58,11 +60,25 @@ BarWidget {
 
   Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
-  implicitWidth: vertical ? barSize : pill.width
-  implicitHeight: vertical ? pill.height : barSize
+  implicitWidth: statsMode ? (stats.item ? stats.item.implicitWidth : 0) : vertical ? barSize : pill.width
+  implicitHeight: statsMode ? (stats.item ? stats.item.implicitHeight : 0) : vertical ? pill.height : barSize
+
+  Loader {
+    id: stats
+    anchors.fill: parent
+    active: root.statsMode && !!root.bar
+    sourceComponent: StatsIslands {
+      bar: root.bar
+      service: root.service
+      sampler: root.service ? root.service.sampler : null
+      vertical: root.vertical
+      barSize: root.barSize
+    }
+  }
 
   Rectangle {
     id: pill
+    visible: !root.statsMode
     anchors.centerIn: parent
     width: root.vertical ? root.barSize - Style.space(6) : row.width + Style.space(18)
     height: root.vertical ? width : root.barSize - Style.space(6)
@@ -109,6 +125,7 @@ BarWidget {
 
   MouseArea {
     anchors.fill: parent
+    enabled: !root.statsMode
     cursorShape: Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
     onClicked: function(mouse) {

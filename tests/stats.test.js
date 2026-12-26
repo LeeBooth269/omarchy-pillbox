@@ -1,0 +1,21 @@
+// Run with: node tests/stats.test.js
+const assert = require("assert")
+const fs = require("fs")
+const path = require("path")
+const src = fs.readFileSync(path.join(__dirname, "../StatsModel.js"), "utf8").replace(".pragma library", "")
+const S = new Function(src + "; return { memory, cpuSample, cpuPercent, disk, github, addTime, total, top, parseLog, duration }")()
+
+assert.deepEqual(S.memory("MemTotal: 100 kB\nMemAvailable: 40 kB\n"), { total: 102400, used: 61440 })
+assert.equal(S.cpuPercent(S.cpuSample("cpu 0 0 0 0 0 0 0 0"), S.cpuSample("cpu 25 0 0 75 0 0 0 0")), 25)
+assert.equal(S.disk("1B-blocks Used Avail\n 200 50 150\n").percent, 25)
+assert.equal(S.disk("garbage"), null)
+assert.equal(S.github('{"message":"Bad credentials"}'), null)
+let log = {}
+for (let d = 1; d <= 9; d++) log = S.addTime(log, "2026-12-0" + d, "foot", 5)
+assert.equal(Object.keys(log).length, 7)
+log = S.addTime(log, "2026-12-09", "foot", 5)
+assert.equal(S.total(log["2026-12-09"]), 10)
+assert.equal(S.top({ a: 1, b: 9 }, 1)[0].app, "b")
+assert.deepEqual(S.parseLog("[1]"), {})
+assert.equal(S.duration(3900), "1h 5m")
+console.log("ok")

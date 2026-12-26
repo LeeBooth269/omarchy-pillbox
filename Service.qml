@@ -18,6 +18,7 @@ Item {
   property var shell: null
 
   signal panelRequested()
+  signal statsRequested()
 
   property var timer: Model.idle()
   property double now: Date.now()
@@ -206,10 +207,13 @@ Item {
     timer = Model.parse(file.text())
     todos = Extras.todos(todoFile.text())
     calendarProc.running = true
+    sampling.load()
     update()
   }
 
   Switcher { id: switcher }
+  readonly property alias sampler: sampling
+  Sampler { id: sampling; stateDir: root.stateDir }
   GlobalShortcut { appid: "omarchy-pill"; name: "next"; onPressed: switcher.step(1) }
   GlobalShortcut { appid: "omarchy-pill"; name: "previous"; onPressed: switcher.step(-1) }
   // A release binding may report either edge; committing twice does nothing.
@@ -223,6 +227,7 @@ Item {
     function switcherNext(): void { switcher.step(1) }
     function switcherCancel(): void { switcher.cancel() }
     function panel(): void { root.panelRequested() }
+    function stats(): void { root.statsRequested() }
     function todo(text: string): void { root.addTodo(text) }
     function calendar(): void { calendarProc.running = true }
   }

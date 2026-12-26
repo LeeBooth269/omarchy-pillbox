@@ -12,5 +12,12 @@
   "doneBody": "Your %1 minute timer has finished",
   "newPicture": "New picture",
   "today": "Today",
-  "addTodo": "Add a to-do and press Enter"
+  "addTodo": "Add a to-do and press Enter",
+  "memory": "Memory: %1 of %2",
+  "cpu": "Processor: %1%",
+  "disk": "Disk: %1 free of %2",
+  "contributions": "GitHub: %1 contributions this year",
+  "noGithub": "GitHub: run gh auth login",
+  "screenToday": "Screen time today: %1",
+  "screenWeek": "Last 7 days: %1"
 }
