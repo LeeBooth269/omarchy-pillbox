@@ -42,7 +42,22 @@ Item {
     if (!ready) { commitPending = true; return }
     var chosen = windows[index]
     cancel()
-    if (chosen && chosen.wayland) chosen.wayland.activate()
+    if (!chosen) return
+    target = String(chosen.address).replace(/^0x/, "")
+    focusLater.restart()
+  }
+
+  // Focus only once the switcher is gone: while it holds the keyboard, closing it
+  // hands focus back to the window it came from.
+  property string target: ""
+  Timer {
+    id: focusLater
+    interval: 60
+    onTriggered: {
+      if (!/^[0-9a-f]+$/.test(root.target)) return
+      Quickshell.execDetached(["hyprctl", "--batch",
+        "dispatch hl.dsp.focus({ window = \"address:0x" + root.target + "\" }) ; dispatch hl.dsp.window.bring_to_top()"])
+    }
   }
 
   function age(t) {
