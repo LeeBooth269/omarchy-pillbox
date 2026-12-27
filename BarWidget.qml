@@ -47,6 +47,27 @@ BarWidget {
 
   property bool popupOpen: false
   function close() { popupOpen = false }
+  // The highlighted item of the open tab, moved with Up and Down; Enter opens it.
+  property int sel: -1
+  onTabChanged: sel = -1
+  onPopupOpenChanged: sel = -1
+  readonly property int homeCount: service ? service.files.length + (String(service.shot) !== "" ? 1 : 0) : 0
+  readonly property int count: tab === "apps" ? appsTab.count : tab === "wallpaper" ? wallpaperTab.count : tab === "home" ? homeCount : 0
+  function move(by) {
+    if (count <= 0) return
+    panel.forceActiveFocus()
+    sel = sel < 0 ? (by > 0 ? 0 : count - 1) : Math.max(0, Math.min(count - 1, sel + by))
+  }
+  function choose() {
+    if (sel < 0) return
+    if (tab === "apps") appsTab.choose()
+    else if (tab === "wallpaper") wallpaperTab.choose()
+    else if (tab === "home") {
+      var files = service.files
+      if (sel < files.length) Quickshell.execDetached(["xdg-open", files[sel]])
+      else service.openShot()
+    }
+  }
   function step(by) {
     var at = 0
     for (var i = 0; i < tabs.length; i++) if (tabs[i].id === tab) at = i
@@ -214,6 +235,10 @@ BarWidget {
       Keys.onEscapePressed: root.close()
       Keys.onLeftPressed: root.step(-1)
       Keys.onRightPressed: root.step(1)
+      Keys.onUpPressed: root.move(-1)
+      Keys.onDownPressed: root.move(1)
+      Keys.onReturnPressed: root.choose()
+      Keys.onEnterPressed: root.choose()
 
       Row {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -232,6 +257,8 @@ BarWidget {
       }
 
       AppsTab {
+        id: appsTab
+        selected: root.sel
         width: parent.width
         visible: root.tab === "apps"
         apps: root.service ? root.service.apps : null
@@ -245,6 +272,8 @@ BarWidget {
         active: popup.visible && visible
       }
       WallpaperTab {
+        id: wallpaperTab
+        selected: root.sel
         width: parent.width
         visible: root.tab === "wallpaper"
         service: root.service
@@ -481,6 +510,7 @@ BarWidget {
         Row {
           id: fileRow
           required property string modelData
+          required property int index
           width: column.width
           spacing: Style.space(6)
 
@@ -498,6 +528,16 @@ BarWidget {
             color: Commons.Color.popups.text
             font.family: Style.font.family
             font.pixelSize: Style.font.body
+
+            Rectangle {
+              z: -1
+              anchors.fill: parent
+              anchors.margins: -Style.space(3)
+              radius: Style.space(4)
+              color: Commons.Color.popups.text
+              opacity: 0.2
+              visible: root.sel === fileRow.index
+            }
 
             Drag.active: fileDrag.drag.active
             Drag.dragType: Drag.Automatic
@@ -532,6 +572,13 @@ BarWidget {
         sourceSize.height: Style.space(240)
         fillMode: Image.PreserveAspectFit
         asynchronous: true
+
+        Rectangle {
+          anchors.fill: parent
+          color: "transparent"
+          border.width: root.sel === (root.service ? root.service.files.length : 0) ? 2 : 0
+          border.color: Commons.Color.accent
+        }
 
         Drag.active: dragArea.drag.active
         Drag.dragType: Drag.Automatic

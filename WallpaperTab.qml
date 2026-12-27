@@ -14,6 +14,13 @@ Column {
 
   spacing: Style.space(8)
 
+  // Up and Down highlight a background; Enter uses it.
+  property int selected: -1
+  readonly property int count: themed.count + own.count
+  function pathAt(i) { return i >= themed.count ? own.get(i - themed.count, "filePath") : themed.get(i, "filePath") }
+  function use(path) { if (path) Quickshell.execDetached(["omarchy", "theme", "bg", "set", path]) }
+  function choose() { if (selected >= 0 && selected < count) use(pathAt(selected)) }
+
   Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
   readonly property string home: Quickshell.env("HOME")
@@ -42,13 +49,16 @@ Column {
         sourceSize.width: 240
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
+        Rectangle {
+          anchors.fill: parent
+          color: "transparent"
+          border.width: root.selected === parent.index ? 3 : 0
+          border.color: Commons.Color.accent
+        }
         MouseArea {
           anchors.fill: parent
           cursorShape: Qt.PointingHandCursor
-          onClicked: {
-            var path = (parent.mine ? own.get(parent.index - themed.count, "filePath") : themed.get(parent.index, "filePath"))
-            if (path) Quickshell.execDetached(["omarchy", "theme", "bg", "set", path])
-          }
+          onClicked: root.use(root.pathAt(parent.index))
         }
       }
     }

@@ -14,6 +14,15 @@ Column {
   property bool active: false
   signal closeRequested()
 
+  // Up and Down highlight a window, then a recent app; Enter opens it.
+  property int selected: -1
+  readonly property int count: windows.length + (apps ? apps.recentClosed.length : 0)
+  function choose() {
+    if (selected < 0) return
+    if (selected < windows.length) { closeRequested(); windows[selected].activate() }
+    else if (apps) { var id = apps.recentClosed[selected - windows.length]; if (id) { closeRequested(); apps.launch(id) } }
+  }
+
   spacing: Style.space(6)
 
   Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
@@ -36,6 +45,8 @@ Column {
     Item {
       id: card
       required property var modelData
+      required property int index
+      readonly property bool picked: root.selected === index
       width: root.width
       height: Style.space(76)
 
@@ -45,7 +56,9 @@ Column {
         anchors.fill: parent
         radius: Style.space(8)
         color: Commons.Color.popups.text
-        opacity: hover.hovered ? 0.14 : 0.07
+        opacity: card.picked ? 0.24 : hover.hovered ? 0.14 : 0.07
+        border.width: card.picked ? 1 : 0
+        border.color: Commons.Color.accent
       }
 
       MouseArea {
@@ -145,6 +158,8 @@ Column {
     Item {
       id: item
       required property string modelData
+      required property int index
+      readonly property bool picked: root.selected === root.windows.length + index
       width: root.width
       height: Style.space(30)
       readonly property var entry: DesktopEntries.heuristicLookup(modelData)
@@ -153,7 +168,9 @@ Column {
         anchors.fill: parent
         radius: Style.space(6)
         color: Commons.Color.popups.text
-        opacity: recentArea.containsMouse ? 0.12 : 0
+        opacity: item.picked ? 0.24 : recentArea.containsMouse ? 0.12 : 0
+        border.width: item.picked ? 1 : 0
+        border.color: Commons.Color.accent
       }
       Image {
         id: recentIcon
