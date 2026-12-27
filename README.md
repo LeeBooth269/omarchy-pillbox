@@ -80,6 +80,7 @@ run `bar/islands.py --undo` and then `bar/islands.py` again.
 | `timer 10` | starts a timer |
 | `focus 25` | starts a timer with notifications silenced until it ends |
 | `yt lo-fi`, `gh rust`, `g weather` | searches YouTube, GitHub or Google |
+| `w amazon.co.uk` | opens a web address |
 | anything else, or `todo …` | adds a to-do |
 
 The same works from a terminal: `omarchy-shell lrdb.pill run "focus 25"`. Drop files on the pill to park them,
@@ -87,12 +88,16 @@ then drag them from the panel into another program.
 
 ## System islands
 
-Memory, processor, disk, today's GitHub contributions and screen time. Add a second copy of the widget to
+Memory, processor, disk, the weather, AI usage limits, today's GitHub contributions and screen time. Add a second copy of the widget to
 `~/.config/omarchy/shell.json`, for example in `bar.layout.left`:
 
 ```json
 { "id": "lrdb.pill", "show": "stats" }
 ```
+
+The weather comes from wttr.in for the place set with `omarchy-weather-location`. AI usage reads the files Omarchy's agents panel
+keeps in `~/.local/state/omarchy/agents/usage/`, so the pill asks no AI service for anything: the capsule shows your busiest
+limit, and the panel lists each agent's limits and tokens today.
 
 Click for details, or run `omarchy-shell lrdb.pill stats`. GitHub is asked every 15 minutes through your `gh` sign-in. Screen time counts the focused app
 until you have been idle for 5 minutes, keeps 7 days, and stays on this machine.

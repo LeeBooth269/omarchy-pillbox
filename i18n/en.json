@@ -19,11 +19,16 @@
   "noGithub": "GitHub: run gh auth login",
   "screenToday": "Screen time today: %1",
   "screenWeek": "Last 7 days: %1",
-  "command": "To-do, event, timer 10, yt \u2026",
+  "command": "To-do, event, timer 10, yt …",
   "eventAdded": "Added: %1",
   "wallpaper": "Wallpaper (right click: next)",
   "tintOn": "Tint islands from wallpaper",
   "tintOff": "Use theme colours",
   "moveTo": "Move to",
-  "recent": "Recent"
+  "recent": "Recent",
+  "weatherNow": "%1°, %2",
+  "weatherMore": "Feels like %1°, humidity %2%, wind %3 km/h",
+  "tokensToday": "%1 tokens today",
+  "resets": "resets in %1",
+  "noAgents": "AI usage: no agent reports a limit yet"
 }

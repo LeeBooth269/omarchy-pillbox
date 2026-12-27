@@ -17,11 +17,13 @@ Item {
   property int cpu: 0
   property var disk: null
   property var github: null
+  property var agents: []
+  property var weather: null
   property var screenLog: ({})
   property string today: Stats.day(new Date())
   property var cpuBefore: null
 
-  onWatchedChanged: if (watched) { diskProc.running = true; githubProc.running = true }
+  onWatchedChanged: if (watched) { diskProc.running = true; githubProc.running = true; agentsProc.running = true; weatherProc.running = true }
 
   FileView { id: meminfo; path: "/proc/meminfo"; blockAllReads: true }
   FileView { id: procStat; path: "/proc/stat"; blockAllReads: true }
@@ -55,6 +57,22 @@ Item {
     command: ["timeout", "20", "gh", "api", "graphql", "-f",
       "query={viewer{contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}}}"]
     stdout: StdioCollector { onStreamFinished: root.github = Stats.github(text) || root.github }
+  }
+
+  // AI limits, from the files Omarchy's agents panel keeps up to date: nothing is asked of any service here.
+  Timer { interval: 60000; repeat: true; running: root.watched; onTriggered: agentsProc.running = true }
+  Process {
+    id: agentsProc
+    command: ["sh", "-c", "jq -c '{name,ready,limits,limitsStale,todayTotalTokens}' \"${XDG_STATE_HOME:-$HOME/.local/state}\"/omarchy/agents/usage/*.json 2>/dev/null"]
+    stdout: StdioCollector { onStreamFinished: root.agents = Stats.agents(text, Date.now()) }
+  }
+
+  // Weather for the place Omarchy already uses (omarchy-weather-location), from wttr.in as its own weather does.
+  Timer { interval: 900000; repeat: true; running: root.watched; onTriggered: weatherProc.running = true }
+  Process {
+    id: weatherProc
+    command: ["sh", "-c", "p=$(omarchy-weather-location 2>/dev/null); q=$(jq -rn --arg p \"$p\" '$p|@uri'); curl -fsS --max-time 8 \"https://wttr.in/$q?format=j1\""]
+    stdout: StdioCollector { onStreamFinished: root.weather = Stats.weather(text) || root.weather }
   }
 
   // Screen time: the app in front, counted while you are at the machine.

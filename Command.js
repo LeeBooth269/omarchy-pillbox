@@ -1,7 +1,7 @@
 .pragma library
 
 // What a line typed into the panel means:
-//   timer 10 · focus 25 · yt lo-fi · gh rust · g weather · todo milk
+//   timer 10 · focus 25 · yt lo-fi · gh rust · g weather · w amazon.co.uk · todo milk
 //   Dentist at 3pm tomorrow  -> an event
 //   anything else            -> a to-do
 var SITES = {
@@ -19,9 +19,17 @@ function parse(line, now) {
   if (m) return { kind: m[1].toLowerCase(), minutes: Number(m[2]) }
   m = text.match(/^(yt|gh|g) (.+)$/i)
   if (m) return { kind: "open", url: SITES[m[1].toLowerCase()] + encodeURIComponent(m[2]) }
+  m = text.match(/^w (\S+)$/i)
+  if (m && site(m[1])) return { kind: "open", url: site(m[1]) }
   m = text.match(/^todo (.+)$/i)
   if (m) return { kind: "todo", text: m[1] }
   return event(text, now) || { kind: "todo", text: text }
+}
+
+// "amazon.co.uk" or "https://example.com/x" -> a web address; anything else -> null.
+function site(word) {
+  var url = /^https?:\/\//i.test(word) ? word : /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}([\/?#].*)?$|^localhost(:\d+)?([\/?#].*)?$/i.test(word) ? "https://" + word : ""
+  return /^https?:\/\/[^\s\/?#]+/i.test(url) ? url : null
 }
 
 function event(text, now) {

@@ -77,3 +77,67 @@ function duration(seconds) {
 }
 
 function gib(bytes) { return (bytes / 1073741824).toFixed(1) + " GiB" }
+
+// Output of: jq -c '{name,ready,limits,limitsStale,todayTotalTokens}' <usage files>
+// Omarchy keeps those files fresh; limits are fractions (0.9 = 90%).
+// Only agents that report a limit are kept, busiest first.
+function agents(text, now) {
+  var out = []
+  String(text).split("\n").forEach(function(line) {
+    var a
+    try { a = JSON.parse(line) } catch (e) { return }
+    if (!a || !a.ready || !Array.isArray(a.limits)) return
+    var limits = a.limits.filter(function(l) { return l && isFinite(Number(l.percent)) && Number(l.percent) >= 0 }).map(function(l) {
+      var reset = Date.parse(l.resetsAt)
+      var expired = isFinite(reset) && reset <= now
+      return { title: String(l.title || l.label || ""), percent: expired ? 0 : Math.min(1, Number(l.percent)), resetsAt: isFinite(reset) ? reset : 0 }
+    })
+    if (limits.length) out.push({
+      name: String(a.name || ""), stale: !!a.limitsStale, tokens: Number(a.todayTotalTokens) || 0, limits: limits,
+      peak: Math.max.apply(null, limits.map(function(l) { return l.percent }))
+    })
+  })
+  return out.sort(function(a, b) { return b.peak - a.peak })
+}
+
+function tokens(n) {
+  return n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n)
+}
+
+// "in 2h 5m", "in 3d"
+function until(ms, now) {
+  var m = Math.max(0, Math.round((ms - now) / 60000))
+  return m < 60 ? m + "m" : m < 2880 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : Math.floor(m / 1440) + "d"
+}
+
+// Output of https://wttr.in/<place>?format=j1
+function weather(text) {
+  try {
+    var j = JSON.parse(text), c = j.current_condition[0]
+    var temp = Number(c.temp_C)
+    if (!isFinite(temp)) return null
+    return {
+      temp: Math.round(temp), feels: Math.round(Number(c.FeelsLikeC)), humidity: Number(c.humidity), wind: Number(c.windspeedKmph),
+      text: String((c.weatherDesc[0] || {}).value || ""), code: Number(c.weatherCode),
+      days: j.weather.slice(0, 3).map(function(d) {
+        var noon = d.hourly && d.hourly[4] ? Number(d.hourly[4].weatherCode) : Number(c.weatherCode)
+        return { date: String(d.date), high: Math.round(Number(d.maxtempC)), low: Math.round(Number(d.mintempC)), code: noon }
+      })
+    }
+  } catch (e) {
+    return null
+  }
+}
+
+// wttr.in condition codes -> Material Design icons.
+function weatherGlyph(code) {
+  var g = function(cp) { return String.fromCodePoint(cp) }
+  if (code === 113) return g(0xF0599)
+  if (code === 116) return g(0xF0595)
+  if (code === 119 || code === 122) return g(0xF0590)
+  if ([143, 248, 260].indexOf(code) >= 0) return g(0xF0591)
+  if ([200, 386, 389, 392, 395].indexOf(code) >= 0) return g(0xF067E)
+  if ([179, 227, 230, 323, 326, 329, 332, 335, 338, 368, 371, 350, 374, 377].indexOf(code) >= 0) return g(0xF0598)
+  if ([176, 263, 266, 293, 296, 299, 302, 305, 308, 353, 356, 359, 182, 185, 281, 284, 311, 314, 317, 320, 362, 365].indexOf(code) >= 0) return g(0xF0597)
+  return g(0xF0590)
+}

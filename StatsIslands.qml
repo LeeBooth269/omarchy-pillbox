@@ -19,6 +19,8 @@ Item {
   function close() { popupOpen = false }
 
   property var service: null
+  property double nowMs: Date.now()
+  onPopupOpenChanged: if (popupOpen) nowMs = Date.now()
   Connections {
     target: root.service
     function onStatsRequested() {
@@ -35,6 +37,8 @@ Item {
     var s = sampler
     if (!s) return []
     var list = []
+    if (s.weather) list.push({ glyph: Stats.weatherGlyph(s.weather.code), text: s.weather.temp + "°" })
+    if (s.agents.length) list.push({ glyph: "\u{F06A9}", text: Math.round(100 * s.agents[0].peak) + "%" })
     if (s.memory) list.push({ glyph: "󰍛", text: Math.round(100 * s.memory.used / s.memory.total) + "%" })
     list.push({ glyph: "󰻠", text: s.cpu + "%" })
     if (s.disk) list.push({ glyph: "󰋊", text: s.disk.percent + "%" })
@@ -121,7 +125,7 @@ Item {
     owner: root
     open: root.popupOpen
     focusTarget: column
-    contentWidth: popup.fittedContentWidth(Style.space(300))
+    contentWidth: popup.fittedContentWidth(Style.space(380))
     contentHeight: popup.fittedContentHeight(column.implicitHeight)
 
     Column {
@@ -165,6 +169,46 @@ Item {
           }
         }
       }
+
+      PanelSeparator { foreground: Commons.Color.popups.text }
+
+      Line {
+        visible: !!root.sampler && !!root.sampler.weather
+        font.bold: true
+        text: visible ? Stats.weatherGlyph(root.sampler.weather.code) + " " + strings.t("weatherNow").arg(root.sampler.weather.temp).arg(root.sampler.weather.text) : ""
+      }
+      Line {
+        visible: !!root.sampler && !!root.sampler.weather
+        opacity: 0.7
+        text: visible ? strings.t("weatherMore").arg(root.sampler.weather.feels).arg(root.sampler.weather.humidity).arg(root.sampler.weather.wind) : ""
+      }
+      Repeater {
+        model: root.sampler && root.sampler.weather ? root.sampler.weather.days : []
+        Line {
+          required property var modelData
+          text: Qt.formatDate(new Date(modelData.date + "T12:00:00"), "ddd") + "  " + Stats.weatherGlyph(modelData.code) + "  " + modelData.high + "° / " + modelData.low + "°"
+        }
+      }
+
+      PanelSeparator { visible: !!root.sampler && !!root.sampler.weather; foreground: Commons.Color.popups.text }
+
+      Repeater {
+        model: root.sampler ? root.sampler.agents : []
+        Column {
+          required property var modelData
+          width: column.width
+          Line { font.bold: true; text: modelData.name + (modelData.tokens ? "  ·  " + strings.t("tokensToday").arg(Stats.tokens(modelData.tokens)) : "") }
+          Repeater {
+            model: modelData.limits
+            Line {
+              required property var modelData
+              opacity: 0.85
+              text: modelData.title + ": " + Math.round(modelData.percent * 100) + "%" + (modelData.resetsAt && modelData.percent > 0 ? "  ·  " + strings.t("resets").arg(Stats.until(modelData.resetsAt, root.nowMs)) : "")
+            }
+          }
+        }
+      }
+      Line { visible: !!root.sampler && root.sampler.agents.length === 0; opacity: 0.7; text: strings.t("noAgents") }
 
       PanelSeparator { foreground: Commons.Color.popups.text }
 
