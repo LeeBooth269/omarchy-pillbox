@@ -11,7 +11,10 @@ class Install(unittest.TestCase):
     def test_lines_are_added_once(self):
         once = install.add_lines("-- mine\n")
         self.assertEqual(install.add_lines(once), once)
-        self.assertEqual(once.count("pcall"), 2)
+        self.assertEqual(once.count("pcall"), 1)
+        glass = install.add_lines(once, glass=True)
+        self.assertEqual(glass.count("pcall"), 2)
+        self.assertEqual(install.add_lines(glass, glass=True), glass)
 
     def test_one_pill_is_added_once(self):
         config = {"bar": {"layout": {"left": [], "right": []}}}
@@ -54,7 +57,7 @@ class Install(unittest.TestCase):
         after = install.add_lines(text)
         self.assertNotIn(old, after)
         self.assertIn("-- mine", after)
-        self.assertEqual(after.count("pillbox/hypr"), 2)
+        self.assertEqual(after.count("pillbox/hypr"), 1)
         settings = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": f"'/h/plugins/{old}/agent/hook.sh' end"}]},
                                        {"hooks": [{"type": "command", "command": "other"}]}]}}
         install.add_agent_hooks(settings)
@@ -63,19 +66,53 @@ class Install(unittest.TestCase):
         self.assertIn("other", commands)
         self.assertNotIn(f"'/h/plugins/{old}/agent/hook.sh' end", commands)
 
-    def test_state_folders_move_once(self):
+    def test_state_folders_merge_file_by_file(self):
         import tempfile
         with tempfile.TemporaryDirectory() as home:
+            def write(path, text):
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w") as handle:
+                    handle.write(text)
             old = os.path.join(home, ".local/state/omarchy-pill")
-            os.makedirs(old)
-            with open(os.path.join(old, "todos.json"), "w") as handle:
-                handle.write("[]")
+            new = os.path.join(home, ".local/state/omarchy-pillbox")
+            write(os.path.join(old, "todos.json"), '["milk"]')
+            write(os.path.join(old, "screen.json"), "old")
+            write(os.path.join(old, "agents/a.working"), "")
+            write(os.path.join(new, "screen.json"), "new")  # the shell got there first
             install.migrate_dirs(home)
-            self.assertTrue(os.path.exists(os.path.join(home, ".local/state/omarchy-pillbox/todos.json")))
+            read = lambda p: open(os.path.join(new, p)).read()
+            self.assertEqual(read("todos.json"), '["milk"]')
+            self.assertEqual(read("screen.json"), "new")  # an existing file is never overwritten
+            self.assertTrue(os.path.exists(os.path.join(new, "agents/a.working")))
+            self.assertTrue(os.path.exists(os.path.join(old, "screen.json")))  # so nothing is lost: it stays behind
+            os.remove(os.path.join(old, "screen.json"))
+            install.migrate_dirs(home)
             self.assertFalse(os.path.exists(old))
-            os.makedirs(old)  # a stray old folder never overwrites the new one
-            install.migrate_dirs(home)
-            self.assertTrue(os.path.exists(old))
+
+    def test_undo_removes_only_ours(self):
+        config = {"bar": {"layout": {"left": [{"id": "x"}, {"id": "leebooth269.pillbox"}], "centerEnd": [{"id": "lrdb.pill", "show": "stats"}]}}}
+        install.remove_islands(config)
+        self.assertEqual(config["bar"]["layout"], {"left": [{"id": "x"}], "centerEnd": []})
+        text = install.add_lines("-- mine\n")
+        self.assertEqual(install.remove_lines(text), "-- mine\n")
+        settings = {"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "mine"}]}]}, "theme": "dark"}
+        install.add_agent_hooks(settings)
+        install.remove_agent_hooks(settings)
+        self.assertEqual(settings, {"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "mine"}]}]}, "theme": "dark"})
+        bare = {"theme": "dark"}
+        install.add_agent_hooks(bare)
+        install.remove_agent_hooks(bare)
+        self.assertEqual(bare, {"theme": "dark"})
+
+    def test_installing_into_omarchys_default_config(self):
+        path = os.path.join(os.environ.get("OMARCHY_PATH", "/usr/share/omarchy"), "config/omarchy/shell.json")
+        if not os.path.exists(path):
+            self.skipTest("no Omarchy default config here")
+        with open(path) as handle:
+            text = handle.read()
+        after = install.shell_config(text)
+        self.assertIn("leebooth269.pillbox", after)
+        self.assertEqual(install.shell_config(after), after)
 
 
 if __name__ == "__main__":

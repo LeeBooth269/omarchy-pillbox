@@ -73,7 +73,54 @@ Column {
 
   Choice { label: strings.t("setWeatherIdle"); on: root.settings.weatherIdle; onFlipped: root.service.setSetting("weatherIdle", !root.settings.weatherIdle) }
   Choice { label: strings.t("setAgentDot"); on: root.settings.agentDot; onFlipped: root.service.setSetting("agentDot", !root.settings.agentDot) }
+  Choice { label: strings.t("setSound"); on: root.settings.sound; onFlipped: root.service.setSetting("sound", !root.settings.sound) }
   Choice { label: strings.t("setPomoAuto"); on: root.settings.pomoAutoFocus; onFlipped: root.service.setSetting("pomoAutoFocus", !root.settings.pomoAutoFocus) }
+
+  Choice {
+    label: strings.t("setQuiet")
+    on: root.settings.quiet.on
+    onFlipped: root.service.setSetting("quiet", { on: !root.settings.quiet.on, from: root.settings.quiet.from, to: root.settings.quiet.to })
+  }
+  Repeater {
+    model: root.settings.quiet.on ? ["from", "to"] : []
+    Row {
+      id: timeRow
+      required property string modelData
+      readonly property string value: root.settings.quiet[modelData]
+      width: root.width
+      spacing: Style.space(6)
+      function move(by) {
+        var q = root.settings.quiet
+        root.service.setSetting("quiet", { on: q.on, from: modelData === "from" ? Settings.shiftTime(q.from, by) : q.from,
+          to: modelData === "to" ? Settings.shiftTime(q.to, by) : q.to })
+      }
+      Text {
+        textFormat: Text.PlainText
+        anchors.verticalCenter: parent.verticalCenter
+        width: parent.width - stepper.width - parent.spacing
+        leftPadding: Style.space(12)
+        text: strings.t(timeRow.modelData === "from" ? "quietFrom" : "quietTo")
+        color: Commons.Color.popups.text
+        opacity: 0.8
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+      }
+      Row {
+        id: stepper
+        spacing: Style.space(4)
+        Button { iconText: "󰅁"; foreground: Commons.Color.popups.text; onClicked: timeRow.move(-30) }
+        Text {
+          textFormat: Text.PlainText
+          anchors.verticalCenter: parent.verticalCenter
+          text: timeRow.value
+          color: Commons.Color.popups.text
+          font.family: Style.font.family
+          font.pixelSize: Style.font.body
+        }
+        Button { iconText: "󰅂"; foreground: Commons.Color.popups.text; onClicked: timeRow.move(30) }
+      }
+    }
+  }
 
   PanelSeparator { foreground: Commons.Color.popups.text }
 

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "leebooth269.pillbox",
   "name": "Pillbox",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "leebooth269",
   "description": "One pill on the bar for music, a timer, the next event and notices, opening into tabs for apps, calendar, stats and more",
   "kinds": [

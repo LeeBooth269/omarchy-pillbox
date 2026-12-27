@@ -302,10 +302,12 @@ Item {
         ? strings.t("nextBreak").arg(Model.pomoMinutes(session))
         : strings.t(waits ? "focusReady" : "nextFocus").arg(Model.pomoPosition(session)).arg(Model.pomoMinutes(session))
       Quickshell.execDetached(["omarchy-notification-send", title, body])
+      chime("complete")
       if (waits) save(Model.idle())
       else runPhase()
       return
     }
+    chime("alarm-clock-elapsed")
     Quickshell.execDetached(["omarchy-notification-send", strings.t("done"),
       strings.t("doneBody").arg(Commons.I18n.formatNumber(Math.round(next.total / 60000)))])
   }
@@ -331,7 +333,9 @@ Item {
     Quickshell.execDetached(["mkdir", "-p", stateDir + "/agents"])
     timer = Model.parse(file.text())
     session = Model.pomoParse(sessionFile.text())
+    quietApplied = quietFile.text().trim() === "1"
     settings = Settings.parse(settingsFile.text())
+    checkQuiet()
     todos = Extras.todos(todoFile.text())
     calendarProc.running = true
     sampling.load()
@@ -355,6 +359,40 @@ Item {
   function saveSettings(next) { settings = next; settingsFile.setText(JSON.stringify(next)) }
   function setSetting(key, value) { saveSettings(Settings.set(settings, key, value)) }
   function toggleTab(tab) { saveSettings(Settings.toggleTab(settings, tab)) }
+
+  // Quiet hours: silence notifications between two times, and only undo what this did.
+  property bool quietApplied: false
+  property bool quietHandled: false
+  FileView { id: quietFile; path: root.stateDir + "/quiet"; blockLoading: true; printErrors: false }
+  function checkQuiet() {
+    var inside = Settings.inQuiet(settings.quiet, new Date())
+    if (inside && !quietHandled) { quietHandled = true; quietProbe.running = true }
+    else if (!inside) {
+      quietHandled = false
+      if (quietApplied) { quietApplied = false; quietFile.setText(""); if (!focusing) dnd(false) }
+    }
+  }
+  // Only a silence of your own that was off is taken over; one already on is left alone.
+  Process {
+    id: quietProbe
+    command: ["omarchy-shell", "notifications", "isDnd"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        if (text.trim() !== "off") return
+        root.quietApplied = true
+        quietFile.setText("1")
+        root.dnd(true)
+      }
+    }
+  }
+  Timer { interval: 30000; repeat: true; running: true; onTriggered: root.checkQuiet() }
+  onSettingsChanged: checkQuiet()
+
+  // A short sound from the desktop theme, when a timer or a Pomodoro phase ends.
+  function chime(name) {
+    if (!settings.sound) return
+    Quickshell.execDetached(["sh", "-c", "f=/usr/share/sounds/freedesktop/stereo/$1.oga; [ -f \"$f\" ] && exec pw-play \"$f\"", "sh", name])
+  }
 
   // What Claude Code is doing, from files its hooks leave in the agents folder (see agent/hook.sh).
   property var agentState: ({ working: 0, waiting: 0 })

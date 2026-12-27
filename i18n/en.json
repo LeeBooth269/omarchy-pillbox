@@ -1,5 +1,4 @@
 {
-  "tooltip": "Music, timer, apps, stats and wallpaper",
   "nothingPlaying": "Nothing playing",
   "timer": "Timer",
   "minutes": "%1 min",
@@ -21,10 +20,8 @@
   "screenWeek": "Last 7 days: %1",
   "command": "To-do, event, timer 10, yt …",
   "eventAdded": "Added: %1",
-  "wallpaper": "Wallpaper (right click: next)",
   "tintOn": "Tint islands from wallpaper",
   "tintOff": "Use theme colours",
-  "moveTo": "Move to",
   "recent": "Recent",
   "weatherNow": "%1°, %2",
   "weatherMore": "Feels like %1°, humidity %2%, wind %3 %4",
@@ -76,5 +73,10 @@
   "units": "°C",
   "unitsF": "°F",
   "speedKmh": "km/h",
-  "speedMph": "mph"
+  "speedMph": "mph",
+  "setSound": "Sound when a timer ends",
+  "setQuiet": "Quiet hours (silence notifications)",
+  "quietFrom": "From",
+  "quietTo": "Until",
+  "openApp": "open app: Shift+Enter"
 }

@@ -3,7 +3,7 @@ const assert = require("assert")
 const fs = require("fs")
 const path = require("path")
 const src = fs.readFileSync(path.join(__dirname, "../NotifModel.js"), "utf8").replace(".pragma library", "")
-const N = new Function(src + "; return { history, ago, toggles }")()
+const N = new Function(src + "; return { history, ago, toggles, windowIndex }")()
 
 const rows = JSON.stringify([
   { summary: "old", body: "a", ts: 100 },
@@ -26,4 +26,13 @@ assert.equal(N.ago(0, 3 * 3600000), "3h")
 assert.equal(N.ago(0, 2 * 86400000), "2d")
 assert.deepEqual(N.toggles("dnd=on\nnight=false\nawake=true\nrecording=false\n"), { dnd: true, night: false, awake: true, recording: false })
 assert.deepEqual(N.toggles("garbage"), { dnd: false, night: false, awake: false, recording: false })
+{
+  const wins = [{ appId: "com.mitchellh.ghostty", title: "~/work" }, { appId: "org.omarchy.agent", title: "\u25d1 Fix the Bar" }, { appId: "com.mitchellh.ghostty", title: "~/other" }]
+  const claude = { icon: "com.mitchellh.ghostty", summary: "Claude Code \u00b7 Fix the bar" }
+  assert.equal(N.windowIndex(claude, wins), 1, "title match wins, in any app")
+  assert.equal(N.windowIndex({ icon: "com.mitchellh.ghostty", summary: "Claude Code \u00b7 Gone" }, wins), 0, "falls back to the app")
+  assert.equal(N.windowIndex({ icon: "org.x", summary: "Hello" }, wins), -1)
+  assert.equal(N.windowIndex({ icon: "", summary: "A \u00b7 B" }, wins), -1)
+  assert.equal(N.windowIndex(null, wins), -1)
+}
 console.log("ok")

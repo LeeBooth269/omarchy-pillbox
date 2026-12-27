@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Set up everything on this device: key bindings, the pill on the bar, islands bar, Claude Code hooks.
+"""Set up Pillbox on this device: the pill on the bar, the Alt+Tab binding, Claude Code hooks.
 
-Safe to run again. Both edited files are backed up first.
+    python3 install.py               set up (safe to run again; edited files are backed up first)
+    python3 install.py --glass-bar   also replace the bar with floating glass islands (bar/islands.py)
+    python3 install.py --undo        reverse all of it
 """
+import getpass
 import json
 import os
 import shutil
@@ -20,25 +23,47 @@ ID = "leebooth269.pillbox"
 OLD_ID = "lrdb.pill"
 OLD_DIRS = [(".local/state/omarchy-pill", ".local/state/omarchy-pillbox"), (".config/omarchy-pill", ".config/omarchy-pillbox")]
 
-LINES = [
-    f'pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/{ID}/hypr/{name}.lua")'
-    for name in ("bindings", "islands")
-]
+def hypr_line(name):
+    return f'pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/{ID}/hypr/{name}.lua")'
+
+
+GLASS_BAR = os.path.join(HOME, f".config/omarchy/plugins/{getpass.getuser()}.bar/Bar.qml")
 # Earlier versions put these on the bar as separate widgets; they are tabs of the pill now.
 RETIRED = {"apps", "stats", "wallpaper"}
 
 
 def migrate_dirs(home=HOME):
-    """Keep your timer, to-dos, settings and calendars under the new name."""
+    """Keep your timer, to-dos, settings and calendars under the new name.
+
+    Merged file by file: the shell may already have made the new folder, so a file is moved when the new
+    folder has none of that name, and the old folder is only removed once it is empty.
+    """
     for old, new in OLD_DIRS:
         old, new = os.path.join(home, old), os.path.join(home, new)
-        if os.path.isdir(old) and not os.path.exists(new):
-            shutil.move(old, new)
+        if not os.path.isdir(old):
+            continue
+        for root, _, names in os.walk(old):
+            target = os.path.join(new, os.path.relpath(root, old))
+            os.makedirs(target, exist_ok=True)
+            for name in names:
+                if not os.path.exists(os.path.join(target, name)):
+                    shutil.move(os.path.join(root, name), os.path.join(target, name))
+        for root, dirs, names in os.walk(old, topdown=False):
+            if not os.listdir(root):
+                os.rmdir(root)
 
 
-def add_lines(text):
+def has_glass_bar():
+    try:
+        with open(GLASS_BAR) as handle:
+            return "pill-islands" in handle.read()
+    except OSError:
+        return False
+
+
+def add_lines(text, glass=False):
     text = "".join(line for line in text.splitlines(True) if f"plugins/{OLD_ID}/" not in line)
-    missing = [line for line in LINES if line not in text]
+    missing = [line for line in [hypr_line("bindings")] + ([hypr_line("islands")] if glass else []) if line not in text]
     return text + "".join(f"\n{line}" for line in missing) + ("\n" if missing else "")
 
 
@@ -88,6 +113,45 @@ def add_agent_hooks(settings):
     return settings
 
 
+def is_ours(command):
+    return f"/{ID}/agent/hook.sh" in command or f"/{OLD_ID}/agent/hook.sh" in command
+
+
+def remove_agent_hooks(settings):
+    """Take the pill's Claude Code hooks out, and leave every other hook alone."""
+    hooks = settings.get("hooks", {})
+    for event in list(hooks):
+        for group in hooks[event]:
+            group["hooks"] = [h for h in group.get("hooks", []) if not is_ours(h.get("command", ""))]
+        hooks[event] = [g for g in hooks[event] if g.get("hooks")]
+        if not hooks[event]:
+            del hooks[event]
+    if not hooks:
+        settings.pop("hooks", None)
+    return settings
+
+
+def remove_islands(config):
+    """Take the pill off the bar, in place."""
+    layout = config["bar"]["layout"]
+    for section, entries in layout.items():
+        layout[section] = [e for e in entries if e.get("id") not in (ID, OLD_ID)]
+    return config
+
+
+def remove_lines(text):
+    kept = "".join(line for line in text.splitlines(True) if f"plugins/{ID}/" not in line and f"plugins/{OLD_ID}/" not in line)
+    return kept if kept == text or not kept.strip() else kept.rstrip("\n") + "\n"
+
+
+def undo_json(change):
+    def apply(text):
+        before = json.loads(text)
+        after = change(json.loads(text))
+        return text if after == before else json.dumps(after, indent=2) + "\n"
+    return apply
+
+
 def claude_settings(text):
     before = json.loads(text)
     after = add_agent_hooks(json.loads(text))
@@ -110,17 +174,43 @@ def shell_config(text):
     return text if after == before else json.dumps(after, indent=2) + "\n"
 
 
+def undo():
+    """Put things back: the stock bar, no pill on it, no key bindings, no Claude Code hooks.
+
+    Edited files are backed up first. Your timer, to-dos and settings in ~/.local/state/omarchy-pillbox stay;
+    delete that folder too if you want them gone, then `omarchy plugin remove leebooth269.pillbox`.
+    """
+    if os.path.exists(SHELL):
+        rewrite(SHELL, undo_json(remove_islands))
+    if os.path.exists(BINDINGS):
+        rewrite(BINDINGS, remove_lines)
+    if os.path.exists(CLAUDE):
+        rewrite(CLAUDE, undo_json(remove_agent_hooks))
+    if has_glass_bar():  # never reset a bar of yours that this did not make
+        subprocess.run([sys.executable, os.path.join(HERE, "bar/islands.py"), "--undo"], check=False)
+    subprocess.run(["hyprctl", "reload"], check=False)
+    subprocess.run(["omarchy", "restart", "shell"], check=False)
+
+
 def main():
+    if "--undo" in sys.argv:
+        undo()
+        return
+    glass = "--glass-bar" in sys.argv or has_glass_bar()
     if not os.path.exists(SHELL):  # not customised yet: start from Omarchy's default
         os.makedirs(os.path.dirname(SHELL), exist_ok=True)
         shutil.copy(os.path.join(os.environ.get("OMARCHY_PATH", "/usr/share/omarchy"), "config/omarchy/shell.json"), SHELL)
     migrate_dirs()
     subprocess.run(["omarchy", "plugin", "enable", ID], check=False)
     rewrite(SHELL, shell_config)
-    rewrite(BINDINGS, add_lines)
+    if os.path.exists(BINDINGS):  # Omarchy creates it; without it there is nothing to add the key bindings to
+        rewrite(BINDINGS, lambda text: add_lines(text, glass))
+    else:
+        print(f"{BINDINGS} not found: skipped the key bindings", file=sys.stderr)
     if os.path.exists(CLAUDE):  # Claude Code, when it is installed: the pill shows what it is doing
         rewrite(CLAUDE, claude_settings)
-    subprocess.run([sys.executable, os.path.join(HERE, "bar/islands.py")], check=True)
+    if glass or has_glass_bar():  # an update refreshes a glass bar that is already there
+        subprocess.run([sys.executable, os.path.join(HERE, "bar/islands.py")], check=True)
     subprocess.run(["hyprctl", "reload"], check=True)
     subprocess.run(["hyprctl", "configerrors"], check=True)
 

@@ -13,7 +13,29 @@ Column {
   property var apps: null
   property bool active: false
   property double nowMs: Date.now()
-  onActiveChanged: if (active) nowMs = Date.now()
+  onActiveChanged: if (active) { nowMs = Date.now(); expanded = -1 }
+
+  // Up and Down highlight a card; Enter opens it to read in full (and closes it again);
+  // Shift+Enter goes to the app that sent it.
+  property int selected: -1
+  property int expanded: -1
+  signal closeRequested()
+  readonly property int count: items.length
+  function choose() {
+    if (selected >= 0 && selected < items.length) expanded = expanded === selected ? -1 : selected
+  }
+  function windowFor(item) {
+    if (!apps || !item) return null
+    var all = apps.windows
+    var list = []
+    for (var i = 0; i < all.length; i++) list.push({ appId: all[i].appId, title: all[i].title })
+    var at = Model.windowIndex(item, list)
+    return at >= 0 ? all[at] : null
+  }
+  function openApp() {
+    var w = selected >= 0 ? windowFor(items[selected]) : null
+    if (w) { closeRequested(); w.activate() }
+  }
 
   spacing: Style.space(6)
 
@@ -43,6 +65,9 @@ Column {
     Item {
       id: card
       required property var modelData
+      required property int index
+      readonly property bool picked: root.selected === index
+      readonly property bool open: root.expanded === index
       width: root.width
       height: texts.height + Style.space(12)
 
@@ -50,7 +75,13 @@ Column {
         anchors.fill: parent
         radius: Style.space(8)
         color: Commons.Color.popups.text
-        opacity: 0.07
+        opacity: card.picked ? 0.32 : hover.hovered ? 0.14 : 0.07
+        border.width: card.picked ? 2 : 0
+        border.color: Commons.Color.accent
+      }
+      HoverHandler { id: hover }
+      TapHandler {
+        onTapped: { root.selected = card.index; root.expanded = card.open ? -1 : card.index }
       }
       Image {
         id: icon
@@ -72,7 +103,8 @@ Column {
         Text {
           textFormat: Text.PlainText
           width: parent.width
-          elide: Text.ElideRight
+          wrapMode: card.open ? Text.Wrap : Text.NoWrap
+          elide: card.open ? Text.ElideNone : Text.ElideRight
           text: card.modelData.summary
           color: Commons.Color.popups.text
           font.family: Style.font.family
@@ -83,7 +115,7 @@ Column {
           textFormat: Text.PlainText
           width: parent.width
           visible: text !== ""
-          maximumLineCount: 2
+          maximumLineCount: card.open ? 1000 : 2
           wrapMode: Text.Wrap
           elide: Text.ElideRight
           text: card.modelData.body
@@ -94,7 +126,7 @@ Column {
         }
         Text {
           textFormat: Text.PlainText
-          text: Model.ago(card.modelData.ts, root.nowMs)
+          text: Model.ago(card.modelData.ts, root.nowMs) + (card.open && root.windowFor(card.modelData) ? "  ·  " + strings.t("openApp") : "")
           color: Commons.Color.popups.text
           opacity: 0.5
           font.family: Style.font.family

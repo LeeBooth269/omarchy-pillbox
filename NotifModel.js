@@ -12,7 +12,7 @@ function history(text, now, limit) {
     .map(function(r) {
       return {
         icon: String(r.appIcon || ""), app: String(r.app || ""),
-        summary: r.summary.slice(0, 160), body: String(r.body || "").replace(/<[^>]*>/g, "").slice(0, 300),
+        summary: r.summary.slice(0, 160), body: String(r.body || "").replace(/<[^>]*>/g, "").slice(0, 600),
         ts: Number(r.ts) * 1000
       }
     })
@@ -45,4 +45,19 @@ function agents(files, now) {
     out[m[1]]++
   })
   return out
+}
+
+// Which open window a notification came from. The record carries no window, only an icon name and a
+// summary like "Claude Code · Session title", so: a window whose title contains that session title
+// (any app: the session may live in another one), else the first window of the icon's app, else -1.
+function windowIndex(item, windows) {
+  if (!item) return -1
+  var parts = String(item.summary || "").split(" \u00b7 ")
+  var title = parts.length > 1 ? parts.slice(1).join(" \u00b7 ").trim().toLowerCase() : ""
+  if (title.length >= 3)
+    for (var i = 0; i < windows.length; i++)
+      if (String(windows[i].title || "").toLowerCase().indexOf(title) !== -1) return i
+  if (item.icon)
+    for (var j = 0; j < windows.length; j++) if (windows[j].appId === item.icon) return j
+  return -1
 }

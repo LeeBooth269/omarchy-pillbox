@@ -55,7 +55,7 @@ BarWidget {
   onTabChanged: sel = -1
   onPopupOpenChanged: { sel = -1; if (popupOpen && service) service.toggles.refresh() }
   readonly property int homeCount: service ? service.files.length + (String(service.shot) !== "" ? 1 : 0) : 0
-  readonly property int count: tab === "apps" ? appsTab.count : tab === "wallpaper" ? wallpaperTab.count : tab === "home" ? homeCount : 0
+  readonly property int count: tab === "apps" ? appsTab.count : tab === "wallpaper" ? wallpaperTab.count : tab === "home" ? homeCount : tab === "notifications" ? notifTab.count : 0
   function move(by) {
     if (count <= 0) return
     panel.forceActiveFocus()
@@ -65,11 +65,16 @@ BarWidget {
     if (sel < 0) return
     if (tab === "apps") appsTab.choose()
     else if (tab === "wallpaper") wallpaperTab.choose()
+    else if (tab === "notifications") notifTab.choose()
     else if (tab === "home") {
       var files = service.files
       if (sel < files.length) Quickshell.execDetached(["xdg-open", files[sel]])
       else service.openShot()
     }
+  }
+  function activate(toApp) {
+    if (toApp && tab === "notifications") notifTab.openApp()
+    else choose()
   }
   function step(by) {
     var at = 0
@@ -261,8 +266,8 @@ BarWidget {
       Keys.onRightPressed: root.step(1)
       Keys.onUpPressed: root.move(-1)
       Keys.onDownPressed: root.move(1)
-      Keys.onReturnPressed: root.choose()
-      Keys.onEnterPressed: root.choose()
+      Keys.onReturnPressed: function(event) { root.activate(event.modifiers & Qt.ShiftModifier) }
+      Keys.onEnterPressed: function(event) { root.activate(event.modifiers & Qt.ShiftModifier) }
       Keys.onPressed: function(event) {
         if (root.tab !== "calendar") return
         if (event.key === Qt.Key_PageUp) { calendarTab.shift(-1); event.accepted = true }
@@ -307,6 +312,9 @@ BarWidget {
         service: root.service
       }
       NotificationsTab {
+        id: notifTab
+        selected: root.sel
+        onCloseRequested: root.close()
         width: parent.width
         visible: root.tab === "notifications"
         service: root.service
