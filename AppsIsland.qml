@@ -142,7 +142,7 @@ Item {
     Text {
       textFormat: Text.PlainText
       anchors.centerIn: parent
-      text: "\udb81\udd7f"
+      text: "\udb80\udeda"
       color: root.bar ? root.bar.barForeground : "white"
       opacity: root.recentsOpen || recentsArea.containsMouse ? 1 : 0.6
       font.family: root.bar ? root.bar.fontFamily : Style.font.family
