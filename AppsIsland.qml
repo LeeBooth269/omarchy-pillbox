@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.Commons
@@ -7,6 +8,7 @@ import qs.Commons as Commons
 import qs.Ui
 
 // An icon per window. Hover for a live preview that can send it to a workspace.
+// After them, apps you used lately that are not open now: click to start one again.
 Item {
   id: root
 
@@ -37,8 +39,45 @@ Item {
     close()
   }
 
-  implicitWidth: vertical ? barSize : row.width
-  implicitHeight: vertical ? row.height : barSize
+  // Recently used apps, newest first. Windows that are open are kept at the front.
+  readonly property string stateFile: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state")
+    + "/omarchy-pill/recent-apps.json"
+  property var recent: []
+  readonly property var openIds: windows.map(function(w) { return w.appId })
+  readonly property var recentClosed: recent.filter(function(id) { return openIds.indexOf(id) === -1 }).slice(0, 5)
+
+  FileView {
+    id: recentFile
+    path: root.stateFile
+    blockLoading: true
+    printErrors: false
+    onLoaded: {
+      try {
+        var list = JSON.parse(text())
+        if (Array.isArray(list)) root.recent = list.filter(function(id) { return typeof id === "string" && id }).slice(0, 20)
+      } catch (e) {}
+    }
+  }
+
+  function remember() {
+    var next = openIds.filter(function(id, i) { return id && openIds.indexOf(id) === i })
+    if (!next.length) return
+    next = next.concat(recent.filter(function(id) { return next.indexOf(id) === -1 })).slice(0, 20)
+    if (JSON.stringify(next) === JSON.stringify(recent)) return
+    recent = next
+    Quickshell.execDetached(["mkdir", "-p", root.stateFile.replace(/\/[^\/]*$/, "")])
+    recentFile.setText(JSON.stringify(next))
+  }
+  onOpenIdsChanged: remember()
+
+  function launch(appId) {
+    var entry = DesktopEntries.heuristicLookup(appId)
+    if (entry) entry.execute()
+  }
+
+  readonly property int recentSpan: recents.visible ? (vertical ? recents.height : recents.width) + Style.space(6) : 0
+  implicitWidth: vertical ? barSize : row.width + recentSpan
+  implicitHeight: vertical ? row.height + recentSpan : barSize
 
   // Time to move the pointer from the icon to the preview.
   Timer {
@@ -50,7 +89,8 @@ Item {
 
   Grid {
     id: row
-    anchors.centerIn: parent
+    x: root.vertical ? (root.width - width) / 2 : 0
+    y: root.vertical ? 0 : (root.height - height) / 2
     columns: root.vertical ? 1 : Math.max(1, root.windows.length)
 
     Repeater {
@@ -82,6 +122,41 @@ Item {
             if (mouse.button === Qt.MiddleButton) icon.modelData.close()
             else { root.close(); icon.modelData.activate() }
           }
+        }
+      }
+    }
+  }
+
+  Grid {
+    id: recents
+    visible: root.recentClosed.length > 0
+    x: root.vertical ? (root.width - width) / 2 : row.width + Style.space(6)
+    y: root.vertical ? row.height + Style.space(6) : (root.height - height) / 2
+    columns: root.vertical ? 1 : Math.max(1, root.recentClosed.length)
+
+    Repeater {
+      model: root.recentClosed
+      Item {
+        id: item
+        required property string modelData
+        width: Style.space(26)
+        height: Style.space(26)
+        Image {
+          anchors.centerIn: parent
+          width: Style.space(18)
+          height: width
+          sourceSize: Qt.size(width * 2, height * 2)
+          source: root.iconFor(item.modelData)
+          opacity: recentArea.containsMouse ? 0.9 : 0.4
+          scale: recentArea.containsMouse ? 1.3 : 1
+          Behavior on scale { NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutBack } }
+        }
+        MouseArea {
+          id: recentArea
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: root.launch(item.modelData)
         }
       }
     }
