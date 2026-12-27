@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Set up everything on this device: key bindings, islands on the bar, islands bar.
+"""Set up everything on this device: key bindings, the pill on the bar, islands bar.
 
 Safe to run again. Both edited files are backed up first.
 """
@@ -20,8 +20,8 @@ LINES = [
     f'pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/{ID}/hypr/{name}.lua")'
     for name in ("bindings", "islands")
 ]
-# (section, island) in the order they should appear
-ISLANDS = [("left", "apps"), ("left", "stats"), ("right", "wallpaper")]
+# Earlier versions put these on the bar as separate widgets; they are tabs of the pill now.
+RETIRED = {"apps", "stats", "wallpaper"}
 
 
 def add_lines(text):
@@ -30,14 +30,12 @@ def add_lines(text):
 
 
 def add_islands(config):
-    """Add the pill and any missing island to the bar layout, in place."""
+    """Put one pill on the bar, and take the retired separate islands off it, in place."""
     layout = config["bar"]["layout"]
-    entries = [e for section in layout.values() for e in section if e.get("id") == ID]
-    if not any(not e.get("show") for e in entries):
+    for section, entries in layout.items():
+        layout[section] = [e for e in entries if not (e.get("id") == ID and e.get("show") in RETIRED)]
+    if not any(e.get("id") == ID for section in layout.values() for e in section):
         layout.setdefault("centerEnd", []).append({"id": ID})
-    for section, show in ISLANDS:
-        if not any(e.get("show") == show for e in entries):
-            layout.setdefault(section, []).append({"id": ID, "show": show})
     return config
 
 

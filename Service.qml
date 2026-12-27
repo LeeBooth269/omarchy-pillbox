@@ -18,8 +18,8 @@ Item {
 
   property var shell: null
 
-  signal panelRequested()
-  signal statsRequested()
+  // Which tab to open: home, apps, stats or wallpaper.
+  signal panelRequested(string tab)
 
   property var timer: Model.idle()
   property double now: Date.now()
@@ -302,6 +302,8 @@ Item {
   function setTint(on) { tint.set(on) }
   readonly property alias sampler: sampling
   Sampler { id: sampling; stateDir: root.stateDir }
+  readonly property alias apps: appList
+  Apps { id: appList }
   GlobalShortcut { appid: "omarchy-pill"; name: "next"; onPressed: switcher.step(1) }
   GlobalShortcut { appid: "omarchy-pill"; name: "previous"; onPressed: switcher.step(-1) }
   // A release binding may report either edge; committing twice does nothing.
@@ -314,11 +316,13 @@ Item {
     function cancel(): void { root.cancel() }
     function switcherNext(): void { switcher.step(1) }
     function switcherCancel(): void { switcher.cancel() }
-    function panel(): void { Shared.wantInput = false; root.panelRequested() }
-    function command(): void { Shared.wantInput = true; root.panelRequested() }
+    function panel(): void { Shared.wantInput = false; root.panelRequested("home") }
+    function command(): void { Shared.wantInput = true; root.panelRequested("home") }
+    function apps(): void { Shared.wantInput = false; root.panelRequested("apps") }
+    function stats(): void { Shared.wantInput = false; root.panelRequested("stats") }
+    function wallpaper(): void { Shared.wantInput = false; root.panelRequested("wallpaper") }
     function tint(on: string): void { root.setTint(on === "on") }
     function fly(): void { if (String(root.shot)) flyer.fly(root.shot) }
-    function stats(): void { root.statsRequested() }
     function todo(text: string): void { root.addTodo(text) }
     function run(line: string): void { root.run(line) }
     function calendar(): void { calendarProc.running = true }

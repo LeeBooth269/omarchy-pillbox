@@ -1,0 +1,189 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.Commons
+import qs.Commons as Commons
+import qs.Ui
+
+// Every open window with a live preview: click to go to it, middle click or the cross to close it,
+// the numbers send it to a workspace. Below, apps you used lately that are not open now.
+Column {
+  id: root
+
+  property var apps: null
+  property bool active: false
+  signal closeRequested()
+
+  spacing: Style.space(6)
+
+  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+
+  readonly property var windows: apps ? apps.windows : []
+
+  Text {
+    textFormat: Text.PlainText
+    visible: root.windows.length === 0
+    text: strings.t("noWindows")
+    color: Commons.Color.popups.text
+    opacity: 0.7
+    font.family: Style.font.family
+    font.pixelSize: Style.font.body
+  }
+
+  Repeater {
+    model: root.windows
+
+    Item {
+      id: card
+      required property var modelData
+      width: root.width
+      height: Style.space(76)
+
+      HoverHandler { id: hover }
+
+      Rectangle {
+        anchors.fill: parent
+        radius: Style.space(8)
+        color: Commons.Color.popups.text
+        opacity: hover.hovered ? 0.14 : 0.07
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+        onClicked: function(mouse) {
+          if (mouse.button === Qt.MiddleButton) card.modelData.close()
+          else { root.closeRequested(); card.modelData.activate() }
+        }
+      }
+
+      Item {
+        id: thumb
+        x: Style.space(6)
+        width: Style.space(110)
+        height: parent.height - Style.space(12)
+        anchors.verticalCenter: parent.verticalCenter
+        clip: true
+        ScreencopyView {
+          anchors.centerIn: parent
+          captureSource: root.active ? card.modelData : null
+          live: true
+          constraintSize: Qt.size(thumb.width, thumb.height)
+        }
+      }
+
+      Column {
+        x: thumb.x + thumb.width + Style.space(8)
+        width: parent.width - x - Style.space(6)
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: Style.space(6)
+
+        Row {
+          width: parent.width
+          spacing: Style.space(6)
+          Image {
+            id: appIcon
+            width: Style.space(18)
+            height: width
+            sourceSize: Qt.size(width * 2, height * 2)
+            source: root.apps ? root.apps.iconFor(card.modelData.appId) : ""
+          }
+          Text {
+            textFormat: Text.PlainText
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - appIcon.width - parent.spacing
+            elide: Text.ElideRight
+            text: card.modelData.title
+            color: Commons.Color.popups.text
+            font.family: Style.font.family
+            font.pixelSize: Style.font.bodySmall
+          }
+        }
+
+        Row {
+          spacing: Style.space(2)
+          opacity: hover.hovered ? 1 : 0.35
+          Repeater {
+            model: 5
+            Button {
+              required property int index
+              text: String(index + 1)
+              foreground: Commons.Color.popups.text
+              onClicked: root.apps.sendTo(card.modelData, index + 1)
+            }
+          }
+          Button {
+            iconText: "󰅖"
+            foreground: Commons.Color.popups.text
+            onClicked: card.modelData.close()
+          }
+        }
+      }
+    }
+  }
+
+  Text {
+    textFormat: Text.PlainText
+    text: strings.t("recent")
+    color: Commons.Color.popups.text
+    opacity: 0.6
+    font.family: Style.font.family
+    font.pixelSize: Style.font.bodySmall
+  }
+  Text {
+    textFormat: Text.PlainText
+    visible: !root.apps || root.apps.recentClosed.length === 0
+    text: strings.t("noRecent")
+    color: Commons.Color.popups.text
+    opacity: 0.5
+    font.family: Style.font.family
+    font.pixelSize: Style.font.bodySmall
+  }
+  Repeater {
+    model: root.apps ? root.apps.recentClosed : []
+    Item {
+      id: item
+      required property string modelData
+      width: root.width
+      height: Style.space(30)
+      readonly property var entry: DesktopEntries.heuristicLookup(modelData)
+
+      Rectangle {
+        anchors.fill: parent
+        radius: Style.space(6)
+        color: Commons.Color.popups.text
+        opacity: recentArea.containsMouse ? 0.12 : 0
+      }
+      Image {
+        id: recentIcon
+        x: Style.space(6)
+        anchors.verticalCenter: parent.verticalCenter
+        width: Style.space(18)
+        height: width
+        sourceSize: Qt.size(width * 2, height * 2)
+        source: root.apps ? root.apps.iconFor(item.modelData) : ""
+      }
+      Text {
+        textFormat: Text.PlainText
+        anchors.left: recentIcon.right
+        anchors.leftMargin: Style.space(8)
+        anchors.right: parent.right
+        anchors.rightMargin: Style.space(6)
+        anchors.verticalCenter: parent.verticalCenter
+        elide: Text.ElideRight
+        text: item.entry && item.entry.name ? item.entry.name : item.modelData
+        color: Commons.Color.popups.text
+        font.family: Style.font.family
+        font.pixelSize: Style.font.bodySmall
+      }
+      MouseArea {
+        id: recentArea
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.apps.launch(item.modelData)
+      }
+    }
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "tooltip": "Music and timer",
+  "tooltip": "Music, timer, apps, stats and wallpaper",
   "nothingPlaying": "Nothing playing",
   "timer": "Timer",
   "minutes": "%1 min",
@@ -30,5 +30,12 @@
   "weatherMore": "Feels like %1°, humidity %2%, wind %3 km/h",
   "tokensToday": "%1 tokens today",
   "resets": "resets in %1",
-  "noAgents": "AI usage: no agent reports a limit yet"
+  "noAgents": "AI usage: no agent reports a limit yet",
+  "tabHome": "Home",
+  "tabApps": "Apps",
+  "tabStats": "Stats",
+  "tabWallpaper": "Wallpaper",
+  "noWindows": "No windows open",
+  "nextWallpaper": "Next",
+  "noRecent": "Apps you close will show up here"
 }

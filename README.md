@@ -11,15 +11,20 @@ omarchy plugin add <this repo's git URL> --enable
 python3 ~/.config/omarchy/plugins/lrdb.pill/install.py
 ```
 
-The last step adds the key bindings and islands, and builds the islands bar. It backs up what it edits.
+The last step adds the key bindings and the pill, and builds the islands bar. It backs up what it edits.
 
 Update later with `omarchy plugin update lrdb.pill`, then run `install.py` again.
 
-## More islands
+## Tabs
 
-`install.py` also adds window icons (hover for a live preview, send it to workspace 1–5, middle click to close) and a
-wallpaper button (click for the theme's backgrounds, right click for the next). Its panel can tint the islands with the
-wallpaper's colour. `Super+Alt+P` opens the pill's panel ready to type.
+Click the pill and its panel opens with four tabs: **Home** (player, timer, events, to-dos, parked files, the newest
+picture), **Apps** (every open window with a live preview: click to go there, middle click or the cross to close it, the
+numbers send it to a workspace; below, apps you used lately), **Stats** (below) and **Wallpaper** (the theme's
+backgrounds, next, and tinting the islands with the wallpaper's colour). Left and Right switch tab. While idle the pill
+shows the temperature. `Super+Alt+P` opens Home ready to type. From a terminal: `omarchy-shell lrdb.pill apps`
+(or `stats`, `wallpaper`, `panel`).
+
+Earlier versions put apps, stats and the wallpaper button on the bar as separate widgets. `install.py` takes those off.
 
 ## Use
 
@@ -86,21 +91,13 @@ run `bar/islands.py --undo` and then `bar/islands.py` again.
 The same works from a terminal: `omarchy-shell lrdb.pill run "focus 25"`. Drop files on the pill to park them,
 then drag them from the panel into another program.
 
-## System islands
+## Stats
 
-Memory, processor, disk, the weather, AI usage limits, today's GitHub contributions and screen time. Add a second copy of the widget to
-`~/.config/omarchy/shell.json`, for example in `bar.layout.left`:
-
-```json
-{ "id": "lrdb.pill", "show": "stats" }
-```
-
-The weather comes from wttr.in for the place set with `omarchy-weather-location`. AI usage reads the files Omarchy's agents panel
-keeps in `~/.local/state/omarchy/agents/usage/`, so the pill asks no AI service for anything: the capsule shows your busiest
-limit, and the panel lists each agent's limits and tokens today.
-
-Click for details, or run `omarchy-shell lrdb.pill stats`. GitHub is asked every 15 minutes through your `gh` sign-in. Screen time counts the focused app
-until you have been idle for 5 minutes, keeps 7 days, and stays on this machine.
+The Stats tab shows memory, processor, disk, the weather, AI usage limits, today's GitHub contributions and screen time.
+The weather comes from wttr.in for the place set with `omarchy-weather-location`. AI usage reads the files Omarchy's
+agents panel keeps in `~/.local/state/omarchy/agents/usage/`, so the pill asks no AI service for anything: it lists each
+agent's limits and tokens today. GitHub is asked every 15 minutes through your `gh` sign-in. Screen time counts the
+focused app until you have been idle for 5 minutes, keeps 7 days, and stays on this machine.
 
 ## Calendar
 

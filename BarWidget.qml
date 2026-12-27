@@ -12,9 +12,7 @@ BarWidget {
   moduleName: "lrdb.pill"
 
   readonly property var service: Shared.service
-  // A further copy of this widget, set to "stats", "apps" or "wallpaper", is that island instead.
-  readonly property string island: setting("show", "")
-  readonly property bool statsMode: island !== ""
+  readonly property var sampler: service ? service.sampler : null
   readonly property var player: service ? service.player : null
   readonly property string phase: service ? service.phase : "idle"
   readonly property bool timing: phase !== "idle"
@@ -36,7 +34,8 @@ BarWidget {
     : phase === "done" ? strings.t("done")
     : timing ? Model.clock(service.timeLeft)
     : playing || (player && !eventSoon) ? title + (artist ? "  ·  " + artist : "")
-    : eventSoon ? when(event) + "  " + event.title : ""
+    : eventSoon ? when(event) + "  " + event.title
+    : sampler && sampler.weather ? sampler.weather.temp + "°" : ""
 
   function when(e) {
     var d = new Date(e.start * 1000)
@@ -48,10 +47,36 @@ BarWidget {
 
   property bool popupOpen: false
   function close() { popupOpen = false }
+  function step(by) {
+    var at = 0
+    for (var i = 0; i < tabs.length; i++) if (tabs[i].id === tab) at = i
+    tab = tabs[(at + by + tabs.length) % tabs.length].id
+  }
+
+  // Home, apps, stats or wallpaper.
+  property string tab: "home"
+  readonly property var tabs: [
+    { id: "home", glyph: "\u{F0402}", name: "tabHome" },
+    { id: "apps", glyph: "\u{F0570}", name: "tabApps" },
+    { id: "stats", glyph: "\u{F0128}", name: "tabStats" },
+    { id: "wallpaper", glyph: "\u{F0E09}", name: "tabWallpaper" }
+  ]
+
+  // The sampler rests while no pill is on a bar.
+  property var watching: null
+  function watch() {
+    if (watching === sampler) return
+    if (watching) watching.watchers--
+    watching = sampler
+    if (watching) watching.watchers++
+  }
+  onSamplerChanged: watch()
+  Component.onCompleted: watch()
+  Component.onDestruction: if (watching) watching.watchers--
 
   // Remember where the pill is, for pictures flying into it.
   onNoticeChanged: {
-    if (statsMode || !notice || notice.kind !== "shot") return
+    if (!notice || notice.kind !== "shot") return
     var at = pill.mapToItem(null, pill.width / 2, pill.height / 2)
     Shared.pillX = at.x
     Shared.pillY = at.y
@@ -59,44 +84,23 @@ BarWidget {
 
   // Only the bar on the focused monitor answers.
   Connections {
-    target: root.statsMode ? null : root.service
-    function onPanelRequested() {
+    target: root.service
+    function onPanelRequested(tab) {
       var screen = root.QsWindow.window ? root.QsWindow.window.screen : null
       var focused = Hyprland.focusedMonitor
-      if (!screen || !focused || screen.name === focused.name) root.popupOpen = !root.popupOpen
+      if (screen && focused && screen.name !== focused.name) return
+      if (root.popupOpen && root.tab === tab) root.popupOpen = false
+      else { root.tab = tab; root.popupOpen = true }
     }
   }
 
   Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
-  implicitWidth: statsMode ? (stats.item ? stats.item.implicitWidth : 0) : vertical ? barSize : pill.width
-  implicitHeight: statsMode ? (stats.item ? stats.item.implicitHeight : 0) : vertical ? pill.height : barSize
-
-  Loader {
-    id: stats
-    anchors.fill: parent
-    active: root.statsMode && !!root.bar
-    sourceComponent: root.island === "apps" ? appsIsland : root.island === "wallpaper" ? wallpaperIsland : statsIslands
-  }
-  Component {
-    id: statsIslands
-    StatsIslands {
-      bar: root.bar
-      service: root.service
-      sampler: root.service ? root.service.sampler : null
-      vertical: root.vertical
-      barSize: root.barSize
-    }
-  }
-  Component { id: appsIsland; AppsIsland { bar: root.bar; vertical: root.vertical; barSize: root.barSize } }
-  Component {
-    id: wallpaperIsland
-    WallpaperIsland { bar: root.bar; service: root.service; vertical: root.vertical; barSize: root.barSize }
-  }
+  implicitWidth: vertical ? barSize : pill.width
+  implicitHeight: vertical ? pill.height : barSize
 
   Rectangle {
     id: pill
-    visible: !root.statsMode
     anchors.centerIn: parent
     width: root.vertical ? root.barSize - Style.space(6) : row.width + Style.space(18)
     height: root.vertical ? width : root.barSize - Style.space(6)
@@ -160,23 +164,23 @@ BarWidget {
 
   DropArea {
     anchors.fill: parent
-    enabled: !root.statsMode && !!root.service
+    enabled: !!root.service
     onDropped: function(drop) {
       if (!drop.hasUrls) return
       root.service.addFiles(drop.urls)
       drop.accept(Qt.CopyAction)
+      root.tab = "home"
       root.popupOpen = true
     }
   }
 
   MouseArea {
     anchors.fill: parent
-    enabled: !root.statsMode
     cursorShape: Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
     onClicked: function(mouse) {
-      if (mouse.button === Qt.LeftButton && root.notice && root.notice.kind === "shot") { root.service.dismissNotice(); root.popupOpen = true }
-      else if (mouse.button === Qt.LeftButton) root.popupOpen = !root.popupOpen
+      if (mouse.button === Qt.LeftButton && root.notice && root.notice.kind === "shot") { root.service.dismissNotice(); root.tab = "home"; root.popupOpen = true }
+      else if (mouse.button === Qt.LeftButton) { root.tab = "home"; root.popupOpen = !root.popupOpen }
       else if (mouse.button === Qt.MiddleButton) { if (root.player && root.player.canGoNext) root.player.next() }
       else if (root.phase === "done") root.service.cancel()
       else if (root.timing) root.service.toggle()
@@ -194,20 +198,64 @@ BarWidget {
 
   KeyboardPanel {
     id: popup
-    focusTarget: Shared.wantInput ? todoInput : column
+    focusTarget: Shared.wantInput && root.tab === "home" ? todoInput : panel
     anchorItem: root
     bar: root.bar
     owner: root
     open: root.popupOpen
-    contentWidth: popup.fittedContentWidth(Style.space(320))
-    contentHeight: popup.fittedContentHeight(column.implicitHeight)
+    contentWidth: popup.fittedContentWidth(Style.space(380))
+    contentHeight: popup.fittedContentHeight(panel.implicitHeight)
+
+    Column {
+      id: panel
+      width: parent.width
+      spacing: Style.space(10)
+      focus: true
+      Keys.onEscapePressed: root.close()
+      Keys.onLeftPressed: root.step(-1)
+      Keys.onRightPressed: root.step(1)
+
+      Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: Style.space(4)
+        Repeater {
+          model: root.tabs
+          Button {
+            required property var modelData
+            iconText: modelData.glyph
+            text: strings.t(modelData.name)
+            foreground: Commons.Color.popups.text
+            opacity: root.tab === modelData.id ? 1 : 0.5
+            onClicked: root.tab = modelData.id
+          }
+        }
+      }
+
+      AppsTab {
+        width: parent.width
+        visible: root.tab === "apps"
+        apps: root.service ? root.service.apps : null
+        active: popup.visible && visible
+        onCloseRequested: root.close()
+      }
+      StatsTab {
+        width: parent.width
+        visible: root.tab === "stats"
+        sampler: root.sampler
+        active: popup.visible && visible
+      }
+      WallpaperTab {
+        width: parent.width
+        visible: root.tab === "wallpaper"
+        service: root.service
+        active: popup.visible && visible
+      }
 
     Column {
       id: column
       width: parent.width
       spacing: Style.space(10)
-      focus: true
-      Keys.onEscapePressed: root.close()
+      visible: root.tab === "home"
 
       transformOrigin: Item.Top
       scale: root.popupOpen ? 1 : 0.9
@@ -499,6 +547,7 @@ BarWidget {
         }
         Item { id: dragProxy }
       }
+    }
     }
   }
 }

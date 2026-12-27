@@ -13,12 +13,21 @@ class Install(unittest.TestCase):
         self.assertEqual(install.add_lines(once), once)
         self.assertEqual(once.count("pcall"), 2)
 
-    def test_islands_are_added_once(self):
+    def test_one_pill_is_added_once(self):
         config = {"bar": {"layout": {"left": [], "right": []}}}
         install.add_islands(config)
         install.add_islands(config)
         entries = [e for s in config["bar"]["layout"].values() for e in s]
-        self.assertEqual(sorted(e.get("show", "") for e in entries), ["", "apps", "stats", "wallpaper"])
+        self.assertEqual(entries, [{"id": "lrdb.pill"}])
+
+    def test_retired_islands_are_removed(self):
+        config = {"bar": {"layout": {
+            "left": [{"id": "x"}, {"id": "lrdb.pill", "show": "apps"}, {"id": "lrdb.pill", "show": "stats"}],
+            "centerEnd": [{"id": "lrdb.pill"}],
+            "right": [{"id": "lrdb.pill", "show": "wallpaper"}],
+        }}}
+        install.add_islands(config)
+        self.assertEqual(config["bar"]["layout"], {"left": [{"id": "x"}], "centerEnd": [{"id": "lrdb.pill"}], "right": []})
 
 
 if __name__ == "__main__":
