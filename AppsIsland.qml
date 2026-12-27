@@ -72,7 +72,16 @@ Item {
 
   function launch(appId) {
     var entry = DesktopEntries.heuristicLookup(appId)
-    if (entry) entry.execute()
+    if (entry) { entry.execute(); return }
+    // Omarchy's own windows (org.omarchy.agent, org.omarchy.terminal, ...) have no desktop entry.
+    if (appId.indexOf("org.omarchy.") === 0) {
+      var name = appId.slice("org.omarchy.".length)
+      var cmd = name === "terminal" ? ["omarchy-launch-terminal"]
+        : name === "agent" ? ["omarchy-agent"]
+        : name === "browser" ? ["omarchy-launch-browser"]
+        : ["omarchy-launch-tui", "--app-id=" + appId, "omarchy-" + name]
+      Quickshell.execDetached(cmd)
+    }
   }
 
   readonly property int recentSpan: recents.visible ? (vertical ? recents.height : recents.width) + Style.space(6) : 0
