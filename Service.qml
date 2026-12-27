@@ -9,6 +9,7 @@ import qs.Commons as Commons
 import "TimerModel.js" as Model
 import "Extras.js" as Extras
 import "Command.js" as Command
+import "StatsModel.js" as Stats
 import "."
 
 // One instance for the whole shell, so every monitor shows the same timer and
@@ -301,6 +302,22 @@ Item {
   readonly property bool tintOn: tint.on
   function setTint(on) { tint.set(on) }
   readonly property alias sampler: sampling
+  // AI limits close to full, once per window at 90% and again at 100%.
+  property var warnedLimits: ({})
+  Connections {
+    target: sampling
+    function onAgentsChanged() {
+      var found = Stats.warnings(sampling.agents, root.warnedLimits)
+      if (!found.length) return
+      var seen = Object.assign({}, root.warnedLimits)
+      found.forEach(function(w) { seen[w.key] = true })
+      root.warnedLimits = seen
+      var w = found.sort(function(a, b) { return b.percent - a.percent })[0]
+      var title = w.title.replace(/\s*\(.*\)/, "")
+      var text = w.level === 100 ? strings.t("limitFull").arg(w.name).arg(title) : strings.t("limitNear").arg(w.name).arg(title).arg(w.percent)
+      root.announce("limit", "\u{F06A9}", text, "", 10000)
+    }
+  }
   Sampler { id: sampling; stateDir: root.stateDir }
   readonly property alias toggles: toggleState
   Toggles { id: toggleState }

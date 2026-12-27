@@ -45,5 +45,7 @@
   "toggleDnd": "Silence",
   "toggleNight": "Night",
   "toggleAwake": "Awake",
-  "toggleRecord": "Record"
+  "toggleRecord": "Record",
+  "limitNear": "%1 %2 %3%",
+  "limitFull": "%1 %2 limit full"
 }

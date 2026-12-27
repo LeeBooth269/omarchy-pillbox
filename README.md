@@ -97,7 +97,7 @@ then drag them from the panel into another program.
 The Stats tab shows memory, processor, disk, the weather, AI usage limits, today's GitHub contributions and screen time.
 The weather comes from wttr.in for the place set with `omarchy-weather-location`. AI usage reads the files Omarchy's
 agents panel keeps in `~/.local/state/omarchy/agents/usage/`, so the pill asks no AI service for anything: it lists each
-agent's limits and tokens today. GitHub is asked every 15 minutes through your `gh` sign-in. Screen time counts the
+agent's limits and tokens today. The pill also warns for ten seconds when a limit passes 90%, and again at 100%, once per window. GitHub is asked every 15 minutes through your `gh` sign-in. Screen time counts the
 focused app until you have been idle for 5 minutes, keeps 7 days, and stays on this machine.
 
 ## Calendar

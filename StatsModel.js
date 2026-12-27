@@ -141,3 +141,17 @@ function weatherGlyph(code) {
   if ([176, 263, 266, 293, 296, 299, 302, 305, 308, 353, 356, 359, 182, 185, 281, 284, 311, 314, 317, 320, 362, 365].indexOf(code) >= 0) return g(0xF0597)
   return g(0xF0590)
 }
+
+// Limits at 90% or more that have not been warned about yet. `warned` is a set of keys: one per
+// agent, window, reset time and level, so each window is warned about once at 90% and once at 100%.
+function warnings(agents, warned) {
+  var out = []
+  agents.forEach(function(a) {
+    a.limits.forEach(function(l) {
+      var level = l.percent >= 1 ? 100 : l.percent >= 0.9 ? 90 : 0
+      var key = a.name + "|" + l.title + "|" + l.resetsAt + "|" + level
+      if (level && !warned[key]) out.push({ key: key, name: a.name, title: l.title, level: level, percent: Math.round(l.percent * 100), resetsAt: l.resetsAt })
+    })
+  })
+  return out
+}

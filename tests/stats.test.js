@@ -3,7 +3,7 @@ const assert = require("assert")
 const fs = require("fs")
 const path = require("path")
 const src = fs.readFileSync(path.join(__dirname, "../StatsModel.js"), "utf8").replace(".pragma library", "")
-const S = new Function(src + "; return { memory, cpuSample, cpuPercent, disk, github, addTime, total, top, parseLog, duration, agents, tokens, until, weather, weatherGlyph }")()
+const S = new Function(src + "; return { memory, cpuSample, cpuPercent, disk, github, addTime, total, top, parseLog, duration, agents, tokens, until, weather, weatherGlyph, warnings }")()
 
 assert.deepEqual(S.memory("MemTotal: 100 kB\nMemAvailable: 40 kB\n"), { total: 102400, used: 61440 })
 assert.equal(S.cpuPercent(S.cpuSample("cpu 0 0 0 0 0 0 0 0"), S.cpuSample("cpu 25 0 0 75 0 0 0 0")), 25)
@@ -47,4 +47,17 @@ assert.equal(w.days[1].code, 176)
 assert.equal(S.weather("<html>"), null)
 assert.equal(S.weatherGlyph(113).length, 2)
 assert.notEqual(S.weatherGlyph(113), S.weatherGlyph(296))
+const hot = [{ name: "Claude", limits: [{ title: "Session", percent: 0.93, resetsAt: 5 }, { title: "Weekly", percent: 0.4, resetsAt: 9 }] }]
+let w1 = S.warnings(hot, {})
+assert.equal(w1.length, 1)
+assert.equal(w1[0].percent, 93)
+assert.equal(w1[0].level, 90)
+const seen = { [w1[0].key]: true }
+assert.equal(S.warnings(hot, seen).length, 0)
+hot[0].limits[0].percent = 1
+w1 = S.warnings(hot, seen)
+assert.equal(w1.length, 1)
+assert.equal(w1[0].level, 100)
+hot[0].limits[0].resetsAt = 6 // a new window warns again
+assert.equal(S.warnings(hot, seen).length, 1)
 console.log("ok")
