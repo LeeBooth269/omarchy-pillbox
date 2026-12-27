@@ -37,5 +37,13 @@
   "tabWallpaper": "Wallpaper",
   "noWindows": "No windows open",
   "nextWallpaper": "Next",
-  "noRecent": "Apps you close will show up here"
+  "noRecent": "Apps you close will show up here",
+  "tabNotifications": "Inbox",
+  "silenceOn": "Silence notifications",
+  "silenceOff": "Silenced: turn back on",
+  "noNotifications": "No notifications yet",
+  "toggleDnd": "Silence",
+  "toggleNight": "Night",
+  "toggleAwake": "Awake",
+  "toggleRecord": "Record"
 }

@@ -50,7 +50,7 @@ BarWidget {
   // The highlighted item of the open tab, moved with Up and Down; Enter opens it.
   property int sel: -1
   onTabChanged: sel = -1
-  onPopupOpenChanged: sel = -1
+  onPopupOpenChanged: { sel = -1; if (popupOpen && service) service.toggles.refresh() }
   readonly property int homeCount: service ? service.files.length + (String(service.shot) !== "" ? 1 : 0) : 0
   readonly property int count: tab === "apps" ? appsTab.count : tab === "wallpaper" ? wallpaperTab.count : tab === "home" ? homeCount : 0
   function move(by) {
@@ -79,6 +79,7 @@ BarWidget {
   readonly property var tabs: [
     { id: "home", glyph: "\u{F0402}", name: "tabHome" },
     { id: "apps", glyph: "\u{F0570}", name: "tabApps" },
+    { id: "notifications", glyph: "\u{F009C}", name: "tabNotifications" },
     { id: "stats", glyph: "\u{F0128}", name: "tabStats" },
     { id: "wallpaper", glyph: "\u{F0E09}", name: "tabWallpaper" }
   ]
@@ -248,7 +249,7 @@ BarWidget {
           Button {
             required property var modelData
             iconText: modelData.glyph
-            text: strings.t(modelData.name)
+            text: root.tab === modelData.id ? strings.t(modelData.name) : ""
             foreground: Commons.Color.popups.text
             opacity: root.tab === modelData.id ? 1 : 0.5
             onClicked: root.tab = modelData.id
@@ -264,6 +265,13 @@ BarWidget {
         apps: root.service ? root.service.apps : null
         active: popup.visible && visible
         onCloseRequested: root.close()
+      }
+      NotificationsTab {
+        width: parent.width
+        visible: root.tab === "notifications"
+        service: root.service
+        apps: root.service ? root.service.apps : null
+        active: popup.visible && visible
       }
       StatsTab {
         width: parent.width
@@ -285,6 +293,29 @@ BarWidget {
       width: parent.width
       spacing: Style.space(10)
       visible: root.tab === "home"
+
+      // Quick switches, lit while on.
+      Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: Style.space(4)
+        visible: !!root.service
+        Repeater {
+          model: root.service ? [
+            { glyph: "\u{F009B}", name: "toggleDnd", on: root.service.toggles.dnd, act: "toggleDnd" },
+            { glyph: "\u{F0594}", name: "toggleNight", on: root.service.toggles.night, act: "toggleNight" },
+            { glyph: "\u{F0176}", name: "toggleAwake", on: root.service.toggles.awake, act: "toggleAwake" },
+            { glyph: "\u{F044A}", name: "toggleRecord", on: root.service.toggles.recording, act: "toggleRecording" }
+          ] : []
+          Button {
+            required property var modelData
+            iconText: modelData.glyph
+            text: strings.t(modelData.name)
+            foreground: modelData.on ? Commons.Color.accent : Commons.Color.popups.text
+            opacity: modelData.on ? 1 : 0.6
+            onClicked: root.service.toggles[modelData.act]()
+          }
+        }
+      }
 
       transformOrigin: Item.Top
       scale: root.popupOpen ? 1 : 0.9

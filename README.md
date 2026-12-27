@@ -17,12 +17,13 @@ Update later with `omarchy plugin update lrdb.pill`, then run `install.py` again
 
 ## Tabs
 
-Click the pill and its panel opens with four tabs: **Home** (player, timer, events, to-dos, parked files, the newest
-picture), **Apps** (every open window with a live preview: click to go there, middle click or the cross to close it, the
-numbers send it to a workspace; below, apps you used lately), **Stats** (below) and **Wallpaper** (the theme's
+Click the pill and its panel opens with five tabs: **Home** (switches for Silence, Night Light, Stay Awake and screen
+recording, then player, timer, events, to-dos, parked files, the newest picture), **Apps** (every open window with a live preview: click to go there, middle click or the cross to close it, the
+numbers send it to a workspace; below, apps you used lately), **Inbox** (what Omarchy's notifications showed lately, read from its own history file, with a
+button to silence them), **Stats** (below) and **Wallpaper** (the theme's
 backgrounds, next, and tinting the islands with the wallpaper's colour). Left and Right switch tab. While idle the pill
 shows the temperature. `Super+Alt+P` opens Home ready to type. From a terminal: `omarchy-shell lrdb.pill apps`
-(or `stats`, `wallpaper`, `panel`).
+(or `inbox`, `stats`, `wallpaper`, `panel`).
 
 Earlier versions put apps, stats and the wallpaper button on the bar as separate widgets. `install.py` takes those off.
 

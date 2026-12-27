@@ -18,7 +18,7 @@ Item {
 
   property var shell: null
 
-  // Which tab to open: home, apps, stats or wallpaper.
+  // Which tab to open: home, apps, notifications, stats or wallpaper.
   signal panelRequested(string tab)
 
   property var timer: Model.idle()
@@ -302,6 +302,8 @@ Item {
   function setTint(on) { tint.set(on) }
   readonly property alias sampler: sampling
   Sampler { id: sampling; stateDir: root.stateDir }
+  readonly property alias toggles: toggleState
+  Toggles { id: toggleState }
   readonly property alias apps: appList
   Apps { id: appList }
   GlobalShortcut { appid: "omarchy-pill"; name: "next"; onPressed: switcher.step(1) }
@@ -319,6 +321,7 @@ Item {
     function panel(): void { Shared.wantInput = false; root.panelRequested("home") }
     function command(): void { Shared.wantInput = true; root.panelRequested("home") }
     function apps(): void { Shared.wantInput = false; root.panelRequested("apps") }
+    function inbox(): void { Shared.wantInput = false; root.panelRequested("notifications") }
     function stats(): void { Shared.wantInput = false; root.panelRequested("stats") }
     function wallpaper(): void { Shared.wantInput = false; root.panelRequested("wallpaper") }
     function tint(on: string): void { root.setTint(on === "on") }
