@@ -29,6 +29,21 @@ class Install(unittest.TestCase):
         install.add_islands(config)
         self.assertEqual(config["bar"]["layout"], {"left": [{"id": "x"}], "centerEnd": [{"id": "lrdb.pill"}], "right": []})
 
+    def test_agent_hooks_are_added_once_and_keep_others(self):
+        settings = {"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "mine"}]}]}, "theme": "dark"}
+        install.add_agent_hooks(settings)
+        install.add_agent_hooks(settings)
+        self.assertEqual(settings["theme"], "dark")
+        self.assertEqual(len(settings["hooks"]["SessionStart"]), 1)
+        for event in ("UserPromptSubmit", "PostToolUse", "Notification", "Stop", "SessionEnd"):
+            self.assertEqual(len(settings["hooks"][event]), 1, event)
+        self.assertEqual(settings["hooks"]["Notification"][0]["matcher"], "permission_prompt")
+        self.assertIn("working", settings["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"])
+
+    def test_claude_settings_text_unchanged_when_done(self):
+        once = install.claude_settings("{}")
+        self.assertEqual(install.claude_settings(once), once)
+
 
 if __name__ == "__main__":
     unittest.main()

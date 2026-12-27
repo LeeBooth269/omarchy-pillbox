@@ -17,11 +17,13 @@ Update later with `omarchy plugin update lrdb.pill`, then run `install.py` again
 
 ## Tabs
 
-Click the pill and its panel opens with five tabs: **Home** (switches for Silence, Night Light, Stay Awake and screen
+Click the pill and its panel opens with seven tabs: **Home** (switches for Silence, Night Light, Stay Awake and screen
 recording, then player, timer, events, to-dos, parked files, the newest picture), **Apps** (every open window with a live preview: click to go there, middle click or the cross to close it, the
 numbers send it to a workspace; below, apps you used lately), **Inbox** (what Omarchy's notifications showed lately, read from its own history file, with a
-button to silence them), **Stats** (below) and **Wallpaper** (the theme's
-backgrounds, next, and tinting the islands with the wallpaper's colour). Left and Right switch tab. While idle the pill
+button to silence them), **Calendar** (a month, Monday first, with a dot on days that have events: yours and those of the calendars below; click a day
+for its list, PageUp and PageDown change month), **Stats** (below), **Wallpaper** (the theme's
+backgrounds, next, and tinting the islands with the wallpaper's colour) and **Settings** (°C or °F, whether the idle pill
+shows the temperature or the Claude Code dot, whether Pomodoro starts each focus by itself, and which tabs show). Left and Right switch tab, Up and Down highlight an item and Enter opens it. Home also has a volume slider. While idle the pill
 shows the temperature. `Super+Alt+P` opens Home ready to type. From a terminal: `omarchy-shell lrdb.pill apps`
 (or `inbox`, `stats`, `wallpaper`, `panel`).
 
@@ -34,6 +36,9 @@ Earlier versions put apps, stats and the wallpaper button on the bar as separate
 | Left click | Open the panel: player, seek bar, timer |
 | Right click | Pause or resume the timer, else play or pause; dismisses a finished timer |
 | Middle click | Next track |
+
+Pomodoro rounds start the next phase by themselves, silence notifications during focus, and tell you when each ends.
+The panel's Skip moves to the next phase and Cancel ends the session.
 
 From a terminal or keybinding:
 
@@ -85,6 +90,7 @@ run `bar/islands.py --undo` and then `bar/islands.py` again.
 | `Dentist at 3pm tomorrow`, `Lunch friday 12:30`, `Call mum in 2 hours` | adds an event |
 | `timer 10` | starts a timer |
 | `focus 25` | starts a timer with notifications silenced until it ends |
+| `pomo`, `pomo 50/10/20` | starts Pomodoro rounds: focus, break, focus, break … and a long break after every fourth focus (minutes are focus/break/long break, default 25/5/15) |
 | `yt lo-fi`, `gh rust`, `g weather` | searches YouTube, GitHub or Google |
 | `w amazon.co.uk` | opens a web address |
 | anything else, or `todo …` | adds a to-do |
@@ -99,6 +105,12 @@ The weather comes from wttr.in for the place set with `omarchy-weather-location`
 agents panel keeps in `~/.local/state/omarchy/agents/usage/`, so the pill asks no AI service for anything: it lists each
 agent's limits and tokens today. The pill also warns for ten seconds when a limit passes 90%, and again at 100%, once per window. GitHub is asked every 15 minutes through your `gh` sign-in. Screen time counts the
 focused app until you have been idle for 5 minutes, keeps 7 days, and stays on this machine.
+
+## Claude Code
+
+`install.py` adds hooks to `~/.claude/settings.json` (backed up first, next to any you have). While Claude Code works the pill
+shows a small blue dot; when it stops to ask for permission the dot turns red and the pill says so. The hooks only write an
+empty file per session into `~/.local/state/omarchy-pill/agents/` (`agent/hook.sh`). Switch the dot off in Settings.
 
 ## Calendar
 
@@ -115,6 +127,8 @@ node tests/timer.test.js
 node tests/extras.test.js
 node tests/stats.test.js
 node tests/command.test.js
+node tests/notif.test.js
+node tests/settings.test.js
 python3 tests/test_calendar.py
 python3 tests/test_islands.py
 python3 tests/test_install.py

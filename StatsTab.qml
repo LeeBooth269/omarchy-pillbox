@@ -10,6 +10,7 @@ Column {
 
   property var sampler: null
   property bool active: false
+  property string units: "c"
   property double nowMs: Date.now()
   onActiveChanged: if (active) nowMs = Date.now()
 
@@ -68,18 +69,18 @@ Column {
   Line {
     visible: !!root.sampler && !!root.sampler.weather
     font.bold: true
-    text: visible ? Stats.weatherGlyph(root.sampler.weather.code) + " " + strings.t("weatherNow").arg(root.sampler.weather.temp).arg(root.sampler.weather.text) : ""
+    text: visible ? Stats.weatherGlyph(root.sampler.weather.code) + " " + strings.t("weatherNow").arg(Stats.temp(root.sampler.weather.temp, root.units)).arg(root.sampler.weather.text) : ""
   }
   Line {
     visible: !!root.sampler && !!root.sampler.weather
     opacity: 0.7
-    text: visible ? strings.t("weatherMore").arg(root.sampler.weather.feels).arg(root.sampler.weather.humidity).arg(root.sampler.weather.wind) : ""
+    text: visible ? strings.t("weatherMore").arg(Stats.temp(root.sampler.weather.feels, root.units)).arg(root.sampler.weather.humidity).arg(Stats.speed(root.sampler.weather.wind, root.units)).arg(strings.t(root.units === "f" ? "speedMph" : "speedKmh")) : ""
   }
   Repeater {
     model: root.sampler && root.sampler.weather ? root.sampler.weather.days : []
     Line {
       required property var modelData
-      text: Qt.formatDate(new Date(modelData.date + "T12:00:00"), "ddd") + "  " + Stats.weatherGlyph(modelData.code) + "  " + modelData.high + "° / " + modelData.low + "°"
+      text: Qt.formatDate(new Date(modelData.date + "T12:00:00"), "ddd") + "  " + Stats.weatherGlyph(modelData.code) + "  " + Stats.temp(modelData.high, root.units) + "° / " + Stats.temp(modelData.low, root.units) + "°"
     }
   }
 

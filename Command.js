@@ -1,7 +1,7 @@
 .pragma library
 
 // What a line typed into the panel means:
-//   timer 10 · focus 25 · yt lo-fi · gh rust · g weather · w amazon.co.uk · todo milk
+//   timer 10 · focus 25 · pomo (or pomo 50/10/20: focus/break/long break) · yt lo-fi · gh rust · g weather · w amazon.co.uk · todo milk
 //   Dentist at 3pm tomorrow  -> an event
 //   anything else            -> a to-do
 var SITES = {
@@ -17,6 +17,8 @@ function parse(line, now) {
   if (!text) return { kind: "none" }
   var m = text.match(/^(timer|focus) (\d{1,4})$/i)
   if (m) return { kind: m[1].toLowerCase(), minutes: Number(m[2]) }
+  m = text.match(/^(?:pomo|pomodoro)(?: (\d{1,3})(?:\/(\d{1,3}))?(?:\/(\d{1,3}))?)?$/i)
+  if (m) return { kind: "pomodoro", focus: Number(m[1] || 0), rest: Number(m[2] || 0), longRest: Number(m[3] || 0) }
   m = text.match(/^(yt|gh|g) (.+)$/i)
   if (m) return { kind: "open", url: SITES[m[1].toLowerCase()] + encodeURIComponent(m[2]) }
   m = text.match(/^w (\S+)$/i)

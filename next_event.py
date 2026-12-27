@@ -3,6 +3,7 @@
 
 Each line is an https:// .ics address or a local path; # starts a comment.
 Output: {"title": str, "start": unix seconds, "allDay": bool} or {}.
+With `range <from> <to>` (unix seconds) after the file: a list of every event in that span.
 Handles DAILY, WEEKLY (with BYDAY), MONTHLY and YEARLY repeats with INTERVAL,
 COUNT, UNTIL and EXDATE. Moved single occurrences and rules such as
 "second Tuesday of the month" are not handled.
@@ -121,6 +122,37 @@ def next_of(event, now):
     return None
 
 
+def within(event, lo, hi):
+    """Every occurrence of an event that touches [lo, hi), as (start, all_day)."""
+    if "start" not in event or event.get("status") == "CANCELLED":
+        return []
+    start, all_day = event["start"]
+    rule = event.get("rule")
+    count = int(rule.get("COUNT", 0)) if rule else 0
+    until = when("", rule["UNTIL"])[0] if rule and "UNTIL" in rule else None
+    found = []
+    for n, d in enumerate(occurrences(start, rule)):
+        if (count and n >= count) or (until and d > until) or d >= hi or len(found) >= 60:
+            break
+        if d in event["exdate"]:
+            continue
+        if d + (timedelta(days=1) if all_day else timedelta()) > lo:
+            found.append((d, all_day))
+    return found
+
+
+def between(texts, lo, hi):
+    out = []
+    for text in texts:
+        for event in events(text):
+            try:
+                for d, all_day in within(event, lo, hi):
+                    out.append({"title": event.get("title", "")[:120], "start": int(d.timestamp()), "allDay": all_day})
+            except (ValueError, OverflowError):
+                continue
+    return sorted(out, key=lambda e: e["start"])[:300]
+
+
 def soonest(texts, now):
     best = None
     for text in texts:
@@ -158,6 +190,11 @@ def main():
             texts.append(read(source))
         except Exception as error:  # the address may be secret, so it is not printed
             print(f"calendar unreadable: {type(error).__name__}", file=sys.stderr)
+    if len(sys.argv) == 5 and sys.argv[2] == "range":
+        lo = datetime.fromtimestamp(int(sys.argv[3]), timezone.utc)
+        hi = datetime.fromtimestamp(int(sys.argv[4]), timezone.utc)
+        print(json.dumps(between(texts, lo, hi)))
+        return
     print(json.dumps(soonest(texts, datetime.now(timezone.utc))))
 
 

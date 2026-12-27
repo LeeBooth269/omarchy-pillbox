@@ -5,6 +5,8 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "TimerModel.js" as Model
+import "StatsModel.js" as Stats
+import "SettingsModel.js" as Settings
 import "."
 
 BarWidget {
@@ -29,13 +31,14 @@ BarWidget {
 
   readonly property string glyph: notice ? notice.glyph
     : phase === "done" ? "󰀠" : phase === "paused" ? "󰏤"
-    : timing ? "󰔛" : playing ? "󰐊" : eventSoon ? "󰃭" : player ? "󰏤" : "\u{F0402}"
+    : timing ? (service.session.on && service.session.kind !== "focus" ? "\u{F0176}" : "󰔛") : playing ? "󰐊" : eventSoon ? "󰃭" : player ? "󰏤" : "\u{F0402}"
   readonly property string label: notice ? notice.text
     : phase === "done" ? strings.t("done")
-    : timing ? Model.clock(service.timeLeft)
+    : timing ? (service.sessionLabel ? service.sessionLabel + "  " : "") + Model.clock(service.timeLeft)
     : playing || (player && !eventSoon) ? title + (artist ? "  ·  " + artist : "")
     : eventSoon ? when(event) + "  " + event.title
-    : sampler && sampler.weather ? sampler.weather.temp + "°" : ""
+    : service && service.session.on ? strings.t("sessionReady").arg(service.sessionLabel)
+    : sampler && sampler.weather && service.settings.weatherIdle ? Stats.temp(sampler.weather.temp, service.settings.units) + "°" : ""
 
   function when(e) {
     var d = new Date(e.start * 1000)
@@ -76,13 +79,16 @@ BarWidget {
 
   // Home, apps, stats or wallpaper.
   property string tab: "home"
-  readonly property var tabs: [
+  readonly property var allTabs: [
     { id: "home", glyph: "\u{F0402}", name: "tabHome" },
     { id: "apps", glyph: "\u{F0570}", name: "tabApps" },
     { id: "notifications", glyph: "\u{F009C}", name: "tabNotifications" },
+    { id: "calendar", glyph: "\u{F00ED}", name: "tabCalendar" },
     { id: "stats", glyph: "\u{F0128}", name: "tabStats" },
-    { id: "wallpaper", glyph: "\u{F0E09}", name: "tabWallpaper" }
+    { id: "wallpaper", glyph: "\u{F0E09}", name: "tabWallpaper" },
+    { id: "settings", glyph: "\u{F0493}", name: "tabSettings" }
   ]
+  readonly property var tabs: service ? Settings.shown(allTabs, service.settings) : allTabs
 
   // The sampler rests while no pill is on a bar.
   property var watching: null
@@ -152,6 +158,23 @@ BarWidget {
         color: root.bar ? root.bar.urgent : "transparent"
         font.family: root.bar ? root.bar.fontFamily : ""
         font.pixelSize: Style.font.body
+      }
+      Text {
+        id: agentDot
+        textFormat: Text.PlainText
+        anchors.verticalCenter: parent.verticalCenter
+        readonly property bool waiting: !!root.service && root.service.agentState.waiting > 0
+        visible: !!root.service && root.service.settings.agentDot && !root.vertical && (waiting || root.service.agentState.working > 0)
+        text: "\u{F06A9}"
+        color: !root.bar ? "transparent" : waiting ? root.bar.urgent : Commons.Color.accent
+        font.family: root.bar ? root.bar.fontFamily : ""
+        font.pixelSize: Style.font.body
+        SequentialAnimation on opacity {
+          running: agentDot.visible && !Commons.Style.reduceMotion
+          loops: Animation.Infinite
+          NumberAnimation { to: 0.35; duration: agentDot.waiting ? 450 : 900 }
+          NumberAnimation { to: 1; duration: agentDot.waiting ? 450 : 900 }
+        }
       }
       Row {
         anchors.verticalCenter: parent.verticalCenter
@@ -240,6 +263,11 @@ BarWidget {
       Keys.onDownPressed: root.move(1)
       Keys.onReturnPressed: root.choose()
       Keys.onEnterPressed: root.choose()
+      Keys.onPressed: function(event) {
+        if (root.tab !== "calendar") return
+        if (event.key === Qt.Key_PageUp) { calendarTab.shift(-1); event.accepted = true }
+        else if (event.key === Qt.Key_PageDown) { calendarTab.shift(1); event.accepted = true }
+      }
 
       Row {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -266,6 +294,18 @@ BarWidget {
         active: popup.visible && visible
         onCloseRequested: root.close()
       }
+      CalendarTab {
+        id: calendarTab
+        width: parent.width
+        visible: root.tab === "calendar"
+        service: root.service
+        active: popup.visible && visible
+      }
+      SettingsTab {
+        width: parent.width
+        visible: root.tab === "settings"
+        service: root.service
+      }
       NotificationsTab {
         width: parent.width
         visible: root.tab === "notifications"
@@ -277,6 +317,7 @@ BarWidget {
         width: parent.width
         visible: root.tab === "stats"
         sampler: root.sampler
+        units: root.service ? root.service.settings.units : "c"
         active: popup.visible && visible
       }
       WallpaperTab {
@@ -401,6 +442,27 @@ BarWidget {
         }
       }
 
+      Row {
+        width: parent.width
+        spacing: Style.space(6)
+        readonly property var audio: root.service && root.service.sink ? root.service.sink.audio : null
+        visible: !!audio
+        Button {
+          id: muteButton
+          iconText: parent.audio && parent.audio.muted ? "\u{F075F}" : "\u{F057E}"
+          foreground: Commons.Color.popups.text
+          onClicked: parent.audio.muted = !parent.audio.muted
+        }
+        PanelSlider {
+          anchors.verticalCenter: parent.verticalCenter
+          width: parent.width - muteButton.width - parent.spacing
+          bar: root.bar
+          maximum: 1
+          value: parent.audio ? parent.audio.volume : 0
+          onReleased: function(v) { if (parent.audio) parent.audio.volume = v }
+        }
+      }
+
       PanelSeparator { foreground: Commons.Color.popups.text }
 
       Text {
@@ -412,6 +474,17 @@ BarWidget {
         font.family: Style.font.family
         font.pixelSize: root.timing && root.phase !== "done" ? Style.font.displayLarge : Style.font.subtitle
         font.bold: true
+      }
+
+      Text {
+        textFormat: Text.PlainText
+        anchors.horizontalCenter: parent.horizontalCenter
+        visible: !!root.service && root.service.session.on
+        text: root.service ? root.service.sessionLabel + "  ·  " + strings.t("roundN").arg(root.service.session.round) : ""
+        color: Commons.Color.popups.text
+        opacity: 0.7
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
       }
 
       Row {
@@ -430,6 +503,21 @@ BarWidget {
         }
       }
 
+      Button {
+        anchors.horizontalCenter: parent.horizontalCenter
+        visible: !root.timing && !!root.service && root.service.session.on
+        text: strings.t("startFocus")
+        foreground: Commons.Color.accent
+        onClicked: root.service.runPhase()
+      }
+      Button {
+        anchors.horizontalCenter: parent.horizontalCenter
+        visible: !root.timing
+        text: strings.t("startPomodoro")
+        foreground: Commons.Color.popups.text
+        onClicked: root.service.startPomodoro(0, 0, 0)
+      }
+
       Row {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: Style.space(6)
@@ -440,6 +528,12 @@ BarWidget {
           text: strings.t(root.phase === "paused" ? "resume" : "pause")
           foreground: Commons.Color.popups.text
           onClicked: root.service.toggle()
+        }
+        Button {
+          visible: !!root.service && root.service.session.on
+          text: strings.t("skip")
+          foreground: Commons.Color.popups.text
+          onClicked: root.service.skip()
         }
         Button {
           visible: root.phase !== "done"

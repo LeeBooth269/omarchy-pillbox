@@ -56,8 +56,8 @@ Column {
         anchors.fill: parent
         radius: Style.space(8)
         color: Commons.Color.popups.text
-        opacity: card.picked ? 0.24 : hover.hovered ? 0.14 : 0.07
-        border.width: card.picked ? 1 : 0
+        opacity: card.picked ? 0.32 : hover.hovered ? 0.14 : 0.07
+        border.width: card.picked ? 2 : 0
         border.color: Commons.Color.accent
       }
 
@@ -168,8 +168,8 @@ Column {
         anchors.fill: parent
         radius: Style.space(6)
         color: Commons.Color.popups.text
-        opacity: item.picked ? 0.24 : recentArea.containsMouse ? 0.12 : 0
-        border.width: item.picked ? 1 : 0
+        opacity: item.picked ? 0.32 : recentArea.containsMouse ? 0.12 : 0
+        border.width: item.picked ? 2 : 0
         border.color: Commons.Color.accent
       }
       Image {

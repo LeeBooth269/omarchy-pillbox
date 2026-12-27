@@ -52,7 +52,7 @@ Column {
         Rectangle {
           anchors.fill: parent
           color: "transparent"
-          border.width: root.selected === parent.index ? 3 : 0
+          border.width: root.selected === parent.index ? 4 : 0
           border.color: Commons.Color.accent
         }
         MouseArea {

@@ -155,3 +155,7 @@ function warnings(agents, warned) {
   })
   return out
 }
+
+// Celsius from wttr.in, shown in the unit chosen in the settings.
+function temp(celsius, units) { return units === "f" ? Math.round(celsius * 9 / 5 + 32) : Math.round(celsius) }
+function speed(kmh, units) { return units === "f" ? Math.round(kmh * 0.621371) : Math.round(kmh) }

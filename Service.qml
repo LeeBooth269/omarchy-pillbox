@@ -10,6 +10,9 @@ import "TimerModel.js" as Model
 import "Extras.js" as Extras
 import "Command.js" as Command
 import "StatsModel.js" as Stats
+import "NotifModel.js" as Notif
+import "SettingsModel.js" as Settings
+import "CalendarModel.js" as Cal
 import "."
 
 // One instance for the whole shell, so every monitor shows the same timer and
@@ -154,6 +157,7 @@ Item {
     var c = Command.parse(line, Date.now())
     if (c.kind === "timer") { endFocus(); start(c.minutes) }
     else if (c.kind === "focus") startFocus(c.minutes)
+    else if (c.kind === "pomodoro") startPomodoro(c.focus, c.rest, c.longRest)
     else if (c.kind === "open") Quickshell.execDetached(["xdg-open", c.url])
     else if (c.kind === "todo") addTodo(c.text)
     else if (c.kind === "event") {
@@ -168,6 +172,7 @@ Item {
   FileView { id: focusFile; path: root.stateDir + "/focus"; blockLoading: true; printErrors: false }
   function dnd(on) { Quickshell.execDetached(["sh", "-c", "omarchy-shell notifications setDnd \"$1\"; omarchy-shell -q omarchy.indicators refresh", "sh", on ? "on" : "off"]) }
   function startFocus(minutes) {
+    if (!driving) saveSession(Model.pomoIdle())
     var next = Model.start(minutes, Date.now())
     if (Model.phase(next) !== "running") return
     save(next)
@@ -250,10 +255,37 @@ Item {
     timer = next
     file.setText(JSON.stringify(next))
   }
-  function start(minutes) { save(Model.start(minutes, Date.now())) }
+  // Pomodoro rounds, when one is under way: each phase starts the next when it ends.
+  property var session: Model.pomoIdle()
+  property bool driving: false
+  FileView { id: sessionFile; path: root.stateDir + "/pomodoro.json"; blockLoading: true; printErrors: false }
+  function saveSession(next) { session = next; sessionFile.setText(JSON.stringify(next)) }
+  function runPhase() {
+    driving = true
+    var minutes = Model.pomoMinutes(session)
+    if (session.kind === "focus") startFocus(minutes)
+    else { endFocus(); start(minutes) }
+    driving = false
+  }
+  function startPomodoro(focus, rest, longRest) {
+    cancel()
+    saveSession(Model.pomoStart(focus, rest, longRest))
+    runPhase()
+  }
+  // The next phase now, as if this one had run out.
+  function skip() {
+    if (!session.on) return
+    saveSession(Model.pomoNext(session))
+    runPhase()
+  }
+  readonly property string sessionLabel: !session.on ? ""
+    : session.kind === "focus" ? strings.t("focusRound").arg(Model.pomoPosition(session)).arg(session.every)
+    : strings.t(session.kind === "long" ? "longBreak" : "shortBreak")
+
+  function start(minutes) { if (!driving) saveSession(Model.pomoIdle()); save(Model.start(minutes, Date.now())) }
   function toggle() { save(Model.toggle(timer, Date.now())) }
   function add(minutes) { save(Model.add(timer, minutes, Date.now())) }
-  function cancel() { save(Model.idle()); endFocus() }
+  function cancel() { saveSession(Model.pomoIdle()); save(Model.idle()); endFocus() }
 
   function update() {
     now = Date.now()
@@ -261,6 +293,19 @@ Item {
     if (next === timer) return
     save(next)
     endFocus()
+    if (session.on) {
+      var was = session
+      saveSession(Model.pomoNext(was))
+      var title = was.kind === "focus" ? strings.t("focusDone").arg(Model.pomoPosition(was)) : strings.t("breakDone")
+      var waits = was.kind !== "focus" && !settings.pomoAutoFocus
+      var body = was.kind === "focus"
+        ? strings.t("nextBreak").arg(Model.pomoMinutes(session))
+        : strings.t(waits ? "focusReady" : "nextFocus").arg(Model.pomoPosition(session)).arg(Model.pomoMinutes(session))
+      Quickshell.execDetached(["omarchy-notification-send", title, body])
+      if (waits) save(Model.idle())
+      else runPhase()
+      return
+    }
     Quickshell.execDetached(["omarchy-notification-send", strings.t("done"),
       strings.t("doneBody").arg(Commons.I18n.formatNumber(Math.round(next.total / 60000)))])
   }
@@ -283,8 +328,10 @@ Item {
 
   Component.onCompleted: {
     Shared.service = root
-    Quickshell.execDetached(["mkdir", "-p", stateDir])
+    Quickshell.execDetached(["mkdir", "-p", stateDir + "/agents"])
     timer = Model.parse(file.text())
+    session = Model.pomoParse(sessionFile.text())
+    settings = Settings.parse(settingsFile.text())
     todos = Extras.todos(todoFile.text())
     calendarProc.running = true
     sampling.load()
@@ -302,6 +349,51 @@ Item {
   readonly property bool tintOn: tint.on
   function setTint(on) { tint.set(on) }
   readonly property alias sampler: sampling
+  // Settings: units, what the idle pill shows, which tabs, pomodoro behaviour.
+  property var settings: Settings.defaults()
+  FileView { id: settingsFile; path: root.stateDir + "/settings.json"; blockLoading: true; printErrors: false }
+  function saveSettings(next) { settings = next; settingsFile.setText(JSON.stringify(next)) }
+  function setSetting(key, value) { saveSettings(Settings.set(settings, key, value)) }
+  function toggleTab(tab) { saveSettings(Settings.toggleTab(settings, tab)) }
+
+  // What Claude Code is doing, from files its hooks leave in the agents folder (see agent/hook.sh).
+  property var agentState: ({ working: 0, waiting: 0 })
+  property bool agentsReady: false
+  Timer { interval: 1000; running: true; onTriggered: root.agentsReady = true }
+  FolderListModel {
+    id: agentDir
+    folder: root.agentsReady ? "file://" + root.stateDir + "/agents" : ""
+    nameFilters: ["*.working", "*.waiting"]
+    showDirs: false
+  }
+  Timer {
+    interval: 2000
+    repeat: true
+    running: root.agentsReady
+    onTriggered: {
+      var files = []
+      for (var i = 0; i < agentDir.count; i++)
+        files.push({ name: agentDir.get(i, "fileName"), modified: agentDir.get(i, "fileModified").getTime() })
+      var next = Notif.agents(files, Date.now())
+      if (next.working === root.agentState.working && next.waiting === root.agentState.waiting) return
+      if (next.waiting > root.agentState.waiting && root.settings.agentDot)
+        root.announce("agent", "\u{F06A9}", strings.t("agentWaiting"), "", 8000)
+      root.agentState = next
+    }
+  }
+
+  // Every event in the month on show in the calendar tab, own and from the calendars file.
+  property var monthEvents: []
+  function loadMonth(year, month) {
+    var r = Cal.range(year, month)
+    monthProc.command = ["python3", "-I", Qt.resolvedUrl("next_event.py").toString().replace("file://", ""), root.calendars, "range", String(r[0]), String(r[1])]
+    monthProc.running = true
+  }
+  Process {
+    id: monthProc
+    stdout: StdioCollector { onStreamFinished: root.monthEvents = Cal.parseEvents(text) }
+  }
+
   // AI limits close to full, once per window at 90% and again at 100%.
   property var warnedLimits: ({})
   Connections {
@@ -333,6 +425,10 @@ Item {
     function start(minutes: string): void { root.start(minutes) }
     function toggle(): void { root.toggle() }
     function cancel(): void { root.cancel() }
+    function pomodoro(focus: string, rest: string, longRest: string): void { root.startPomodoro(Number(focus), Number(rest), Number(longRest)) }
+    function skip(): void { root.skip() }
+    function calendarTab(): void { Shared.wantInput = false; root.panelRequested("calendar") }
+    function settingsTab(): void { Shared.wantInput = false; root.panelRequested("settings") }
     function switcherNext(): void { switcher.step(1) }
     function switcherCancel(): void { switcher.cancel() }
     function panel(): void { Shared.wantInput = false; root.panelRequested("home") }

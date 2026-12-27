@@ -32,3 +32,17 @@ function toggles(text) {
   })
   return out
 }
+
+// Claude Code hooks leave one file per session in the pill's agents folder: <session>.working or <session>.waiting.
+// files: [{ name, modified (ms) }]. A session that has said nothing for a long while is gone.
+function agents(files, now) {
+  var out = { working: 0, waiting: 0 }
+  files.forEach(function(f) {
+    var m = String(f.name).match(/^[A-Za-z0-9_-]+\.(working|waiting)$/)
+    if (!m) return
+    var age = now - Number(f.modified)
+    if (age > 6 * 3600000 || (m[1] === "working" && age > 30 * 60000)) return
+    out[m[1]]++
+  })
+  return out
+}
