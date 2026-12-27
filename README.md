@@ -51,9 +51,13 @@ omarchy plugin add https://github.com/LeeBooth269/omarchy-pillbox --enable
 python3 ~/.config/omarchy/plugins/leebooth269.pillbox/install.py
 ```
 
-`install.py` puts the pill on your bar, adds the Alt+Tab binding to `~/.config/hypr/bindings.lua`, and, if Claude Code is
-installed, adds the hooks to `~/.claude/settings.json`. Every file it edits is backed up next to itself first
-(`*.bak.<time>`), and it is safe to run again. Update with `omarchy plugin update leebooth269.pillbox`, then run
+`install.py` puts the pill on your bar and adds the Alt+Tab binding to `~/.config/hypr/bindings.lua`. Every file it edits is
+backed up next to itself first (`*.bak.<time>`), written as a whole new copy that replaces the old one in one step (it
+stops without writing if something else changed the file meanwhile), and it is safe to run again.
+
+**Claude Code dot (optional).** `install.py --claude-hooks` also adds hooks to `~/.claude/settings.json`. They run a small
+script on each Claude Code prompt, tool use and stop, so they are never added unless you ask. Once added, later runs keep them
+up to date. Update with `omarchy plugin update leebooth269.pillbox`, then run
 `install.py` again.
 
 **Glass bar (optional).** `install.py --glass-bar` also swaps the bar for a copy that draws floating, blurred islands.
@@ -73,7 +77,8 @@ them gone.
 
 ## What it touches, and what it asks the network
 
-Files edited by `install.py`: `~/.config/omarchy/shell.json`, `~/.config/hypr/bindings.lua`, and `~/.claude/settings.json`.
+Files edited by `install.py`: `~/.config/omarchy/shell.json` and `~/.config/hypr/bindings.lua`, and, only with
+`--claude-hooks`, `~/.claude/settings.json`.
 
 State lives in `~/.local/state/omarchy-pillbox` and your calendar list in `~/.config/omarchy-pillbox/calendars`.
 
@@ -125,7 +130,7 @@ with count, until and exceptions); moved single occurrences and rules like "seco
 ### Claude Code
 
 A dot shows while a Claude Code session is working, and turns red with a notice when it stops to ask for permission.
-Switch it off in Settings. Remove the hooks with `install.py --undo`.
+Needs `install.py --claude-hooks` (see Install). Switch the dot off in Settings. Remove the hooks with `install.py --undo`.
 
 ## Develop
 

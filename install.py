@@ -3,6 +3,7 @@
 
     python3 install.py               set up (safe to run again; edited files are backed up first)
     python3 install.py --glass-bar   also replace the bar with floating glass islands (bar/islands.py)
+    python3 install.py --claude-hooks  also add Claude Code hooks so the pill shows what Claude is doing
     python3 install.py --undo        reverse all of it
 """
 import getpass
@@ -11,6 +12,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 HOME = os.path.expanduser("~")
@@ -158,14 +160,38 @@ def claude_settings(text):
     return text if after == before else json.dumps(after, indent=2) + "\n"
 
 
+def has_agent_hooks(text):
+    """True when the pill's hooks (or the old name's) are already in this Claude Code settings text."""
+    return f"/{ID}/agent/hook.sh" in text or f"/{OLD_ID}/agent/hook.sh" in text
+
+
 def rewrite(path, change):
+    """Edit a file safely: back it up, write a complete new copy beside it, then swap it in.
+
+    The swap is one step, so an interruption leaves either the old file or the new one, never half of one.
+    If something else edited the file while this ran, nothing is changed and the run stops.
+    """
+    path = os.path.realpath(path)  # a symlinked dotfile is edited where it lives
     with open(path) as handle:
         before = handle.read()
     after = change(before)
-    if after != before:
-        shutil.copy(path, f"{path}.bak.{int(time.time())}")
-        with open(path, "w") as handle:
+    if after == before:
+        return
+    shutil.copy2(path, f"{path}.bak.{int(time.time())}")
+    fd, temp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".pillbox-")
+    try:
+        with os.fdopen(fd, "w") as handle:
             handle.write(after)
+            handle.flush()
+            os.fsync(handle.fileno())
+        shutil.copymode(path, temp)
+        with open(path) as handle:
+            if handle.read() != before:
+                raise SystemExit(f"{path} changed while it was being edited: nothing was written. Run install.py again.")
+        os.replace(temp, path)
+    finally:
+        if os.path.exists(temp):
+            os.remove(temp)
 
 
 def shell_config(text):
@@ -207,8 +233,15 @@ def main():
         rewrite(BINDINGS, lambda text: add_lines(text, glass))
     else:
         print(f"{BINDINGS} not found: skipped the key bindings", file=sys.stderr)
-    if os.path.exists(CLAUDE):  # Claude Code, when it is installed: the pill shows what it is doing
-        rewrite(CLAUDE, claude_settings)
+    # Claude Code hooks run a script in every future session, so they are opt-in: asked for with
+    # --claude-hooks, or kept up to date when an earlier run already added them.
+    if os.path.exists(CLAUDE):
+        with open(CLAUDE) as handle:
+            already = has_agent_hooks(handle.read())
+        if "--claude-hooks" in sys.argv or already:
+            rewrite(CLAUDE, claude_settings)
+    elif "--claude-hooks" in sys.argv:
+        print(f"{CLAUDE} not found: Claude Code is not set up here, so no hooks were added", file=sys.stderr)
     if glass or has_glass_bar():  # an update refreshes a glass bar that is already there
         subprocess.run([sys.executable, os.path.join(HERE, "bar/islands.py")], check=True)
     subprocess.run(["hyprctl", "reload"], check=True)

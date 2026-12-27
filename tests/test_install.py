@@ -1,4 +1,5 @@
 # Run with: python3 tests/test_install.py
+import json
 import os
 import sys
 import unittest
@@ -113,6 +114,45 @@ class Install(unittest.TestCase):
         after = install.shell_config(text)
         self.assertIn("leebooth269.pillbox", after)
         self.assertEqual(install.shell_config(after), after)
+
+    def test_rewrite_is_atomic_and_keeps_mode_and_symlinks(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            real = os.path.join(folder, "real.json")
+            link = os.path.join(folder, "link.json")
+            with open(real, "w") as handle:
+                handle.write("old")
+            os.chmod(real, 0o600)
+            os.symlink(real, link)
+            install.rewrite(link, lambda text: text + " new")
+            self.assertTrue(os.path.islink(link))
+            self.assertEqual(open(real).read(), "old new")
+            self.assertEqual(os.stat(real).st_mode & 0o777, 0o600)
+            self.assertEqual([n for n in os.listdir(folder) if n.startswith(".pillbox-")], [])
+            self.assertEqual(len([n for n in os.listdir(folder) if ".bak." in n]), 1)
+
+    def test_rewrite_stops_if_the_file_changed_meanwhile(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "f.json")
+            with open(path, "w") as handle:
+                handle.write("one")
+
+            def change(text):
+                with open(path, "w") as handle:  # someone else edits it mid-run
+                    handle.write("theirs")
+                return "mine"
+            with self.assertRaises(SystemExit):
+                install.rewrite(path, change)
+            self.assertEqual(open(path).read(), "theirs")
+            self.assertEqual([n for n in os.listdir(folder) if n.startswith(".pillbox-")], [])
+
+    def test_hooks_are_detected_but_not_added_on_their_own(self):
+        settings = {"theme": "dark"}
+        self.assertFalse(install.has_agent_hooks(json.dumps(settings)))
+        install.add_agent_hooks(settings)
+        self.assertTrue(install.has_agent_hooks(json.dumps(settings)))
+        self.assertTrue(install.has_agent_hooks('{"x": "/lrdb.pill/agent/hook.sh"}'))
 
 
 if __name__ == "__main__":
