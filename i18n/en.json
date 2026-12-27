@@ -78,5 +78,8 @@
   "setQuiet": "Quiet hours (silence notifications)",
   "quietFrom": "From",
   "quietTo": "Until",
-  "openApp": "open app: Shift+Enter"
+  "openApp": "open app: Shift+Enter",
+  "moveTo": "Move to",
+  "workspaceHere": "On this workspace",
+  "workspaceMove": "Move to workspace %1"
 }

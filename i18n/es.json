@@ -78,5 +78,8 @@
   "setQuiet": "Horas de silencio (silenciar notificaciones)",
   "quietFrom": "Desde",
   "quietTo": "Hasta",
-  "openApp": "abrir app: Mayús+Intro"
+  "openApp": "abrir app: Mayús+Intro",
+  "moveTo": "Mover a",
+  "workspaceHere": "Está en este escritorio",
+  "workspaceMove": "Mover al escritorio %1"
 }

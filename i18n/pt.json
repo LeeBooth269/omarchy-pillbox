@@ -78,5 +78,8 @@
   "setQuiet": "Horas de silêncio (silenciar notificações)",
   "quietFrom": "Das",
   "quietTo": "Até às",
-  "openApp": "abrir app: Shift+Enter"
+  "openApp": "abrir app: Shift+Enter",
+  "moveTo": "Mover para",
+  "workspaceHere": "Está nesta área de trabalho",
+  "workspaceMove": "Mover para a área de trabalho %1"
 }

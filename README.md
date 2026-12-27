@@ -16,8 +16,8 @@ Inspired by the pill in [Smooth](https://github.com/fursonek/smooth), a shell fo
   long break after every fourth focus, each phase starting the next. A sound plays when one ends.
 - **Quick switches** for Silence, Night Light, Stay Awake and screen recording, a volume slider, and quiet hours that silence
   notifications between two times.
-- **Apps:** every open window with a live preview. Click to go to it, middle click or ✕ to close it, 1–5 to send it to a
-  workspace. Apps you used lately are listed below, ready to start again.
+- **Apps:** every open window with a live preview. Click to go to it, middle click or ✕ to close it. "Move to" 1–5
+  sends it there, and the number it is on now is lit. Apps you used lately are listed below, ready to start again.
 - **Inbox:** what Omarchy's notifications showed lately. Highlight one and press Enter to read it in full; Shift+Enter goes to the window it came from (matched by the session title in the notification, else the sending app).
 - **Calendar:** a month, Monday first, with a dot on days that have something. Your own events plus any `.ics` calendars.
 - **Stats:** memory, processor, disk, the weather with a three-day forecast, AI usage limits, GitHub contributions and screen time.

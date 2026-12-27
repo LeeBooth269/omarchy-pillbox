@@ -18,6 +18,12 @@ Item {
     return Quickshell.iconPath(entry && entry.icon ? entry.icon : appId, "application-x-executable")
   }
 
+  // The workspace number a window is on, or 0 when it is not known.
+  function workspaceOf(toplevel) {
+    var match = Hyprland.toplevels.values.filter(function(t) { return t.wayland === toplevel })[0]
+    return match && match.workspace ? Number(match.workspace.id) : 0
+  }
+
   function sendTo(toplevel, workspace) {
     var match = Hyprland.toplevels.values.filter(function(t) { return t.wayland === toplevel })[0]
     var address = match ? String(match.address).replace(/^0x/, "") : ""

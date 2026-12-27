@@ -78,5 +78,8 @@
   "setQuiet": "Ruhezeiten (Benachrichtigungen stummschalten)",
   "quietFrom": "Von",
   "quietTo": "Bis",
-  "openApp": "App öffnen: Umschalt+Eingabe"
+  "openApp": "App öffnen: Umschalt+Eingabe",
+  "moveTo": "Nach",
+  "workspaceHere": "Auf dieser Arbeitsfläche",
+  "workspaceMove": "Auf Arbeitsfläche %1 verschieben"
 }

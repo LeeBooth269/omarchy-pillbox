@@ -105,31 +105,48 @@ Column {
           Text {
             textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - appIcon.width - parent.spacing
+            width: parent.width - appIcon.width - closeButton.width - parent.spacing * 2
             elide: Text.ElideRight
             text: card.modelData.title
             color: Commons.Color.popups.text
             font.family: Style.font.family
             font.pixelSize: Style.font.bodySmall
           }
+          Button {
+            id: closeButton
+            iconText: "󰅖"
+            foreground: Commons.Color.popups.text
+            onClicked: card.modelData.close()
+          }
         }
 
         Row {
+          width: parent.width
           spacing: Style.space(2)
-          opacity: hover.hovered ? 1 : 0.35
+          // Where the window is now is lit; the others are where a click moves it.
+          readonly property int here: root.apps ? root.apps.workspaceOf(card.modelData) : 0
+          Text {
+            textFormat: Text.PlainText
+            anchors.verticalCenter: parent.verticalCenter
+            rightPadding: Style.space(2)
+            text: strings.t("moveTo")
+            color: Commons.Color.popups.text
+            opacity: hover.hovered || card.picked ? 0.9 : 0.55
+            font.family: Style.font.family
+            font.pixelSize: Style.font.bodySmall
+          }
           Repeater {
             model: 5
             Button {
               required property int index
               text: String(index + 1)
               foreground: Commons.Color.popups.text
+              selected: parent.here === index + 1
+              bordered: selected
+              opacity: selected || hover.hovered || card.picked ? 1 : 0.6
+              tooltipText: selected ? strings.t("workspaceHere") : strings.t("workspaceMove").replace("%1", String(index + 1))
               onClicked: root.apps.sendTo(card.modelData, index + 1)
             }
-          }
-          Button {
-            iconText: "󰅖"
-            foreground: Commons.Color.popups.text
-            onClicked: card.modelData.close()
           }
         }
       }

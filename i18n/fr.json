@@ -78,5 +78,8 @@
   "setQuiet": "Heures calmes (couper les notifications)",
   "quietFrom": "De",
   "quietTo": "À",
-  "openApp": "ouvrir l’app : Maj+Entrée"
+  "openApp": "ouvrir l’app : Maj+Entrée",
+  "moveTo": "Aller à",
+  "workspaceHere": "Sur cet espace de travail",
+  "workspaceMove": "Déplacer vers l’espace %1"
 }
