@@ -24,5 +24,6 @@
   "wallpaper": "Wallpaper (right click: next)",
   "tintOn": "Tint islands from wallpaper",
   "tintOff": "Use theme colours",
-  "moveTo": "Move to"
+  "moveTo": "Move to",
+  "recent": "Recent"
 }

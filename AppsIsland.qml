@@ -127,36 +127,102 @@ Item {
     }
   }
 
-  Grid {
+  // One small button for recents; the apps themselves live in a card.
+  property bool recentsOpen: false
+  QtObject { id: recentsOwner; function close() { root.recentsOpen = false } }
+
+  Item {
     id: recents
     visible: root.recentClosed.length > 0
+    width: Style.space(26)
+    height: Style.space(26)
     x: root.vertical ? (root.width - width) / 2 : row.width + Style.space(6)
     y: root.vertical ? row.height + Style.space(6) : (root.height - height) / 2
-    columns: root.vertical ? 1 : Math.max(1, root.recentClosed.length)
 
-    Repeater {
-      model: root.recentClosed
-      Item {
-        id: item
-        required property string modelData
-        width: Style.space(26)
-        height: Style.space(26)
-        Image {
-          anchors.centerIn: parent
-          width: Style.space(18)
-          height: width
-          sourceSize: Qt.size(width * 2, height * 2)
-          source: root.iconFor(item.modelData)
-          opacity: recentArea.containsMouse ? 0.9 : 0.4
-          scale: recentArea.containsMouse ? 1.3 : 1
-          Behavior on scale { NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutBack } }
-        }
-        MouseArea {
-          id: recentArea
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: root.launch(item.modelData)
+    Text {
+      textFormat: Text.PlainText
+      anchors.centerIn: parent
+      text: "\udb81\udd7f"
+      color: root.bar ? root.bar.barForeground : "white"
+      opacity: root.recentsOpen || recentsArea.containsMouse ? 1 : 0.6
+      font.family: root.bar ? root.bar.fontFamily : Style.font.family
+      font.pixelSize: Style.font.body
+    }
+    MouseArea {
+      id: recentsArea
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: { root.close(); root.recentsOpen = !root.recentsOpen }
+    }
+  }
+
+  PopupCard {
+    id: recentsCard
+    anchorItem: recents
+    bar: root.bar
+    owner: recentsOwner
+    open: root.recentsOpen && root.recentClosed.length > 0
+    contentWidth: recentsCard.fittedContentWidth(Style.space(240))
+    contentHeight: recentsCard.fittedContentHeight(recentsColumn.implicitHeight)
+
+    Column {
+      id: recentsColumn
+      width: parent.width
+      spacing: Style.space(2)
+
+      Text {
+        textFormat: Text.PlainText
+        text: strings.t("recent")
+        color: Commons.Color.popups.text
+        opacity: 0.6
+        font.family: Style.font.family
+        font.pixelSize: Style.font.bodySmall
+      }
+      Repeater {
+        model: root.recentClosed
+        Item {
+          id: item
+          required property string modelData
+          width: recentsColumn.width
+          height: Style.space(30)
+          readonly property var entry: DesktopEntries.heuristicLookup(modelData)
+
+          Rectangle {
+            anchors.fill: parent
+            radius: Style.space(6)
+            color: Commons.Color.popups.text
+            opacity: recentArea.containsMouse ? 0.12 : 0
+          }
+          Image {
+            id: recentIcon
+            x: Style.space(6)
+            anchors.verticalCenter: parent.verticalCenter
+            width: Style.space(18)
+            height: width
+            sourceSize: Qt.size(width * 2, height * 2)
+            source: root.iconFor(item.modelData)
+          }
+          Text {
+            textFormat: Text.PlainText
+            anchors.left: recentIcon.right
+            anchors.leftMargin: Style.space(8)
+            anchors.right: parent.right
+            anchors.rightMargin: Style.space(6)
+            anchors.verticalCenter: parent.verticalCenter
+            elide: Text.ElideRight
+            text: item.entry && item.entry.name ? item.entry.name : item.modelData
+            color: Commons.Color.popups.text
+            font.family: Style.font.family
+            font.pixelSize: Style.font.bodySmall
+          }
+          MouseArea {
+            id: recentArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: { root.recentsOpen = false; root.launch(item.modelData) }
+          }
         }
       }
     }
