@@ -15,7 +15,10 @@ BINDINGS = os.path.join(HOME, ".config/hypr/bindings.lua")
 CLAUDE = os.path.join(HOME, ".claude/settings.json")
 SHELL = os.path.join(HOME, ".config/omarchy/shell.json")
 HERE = os.path.dirname(os.path.abspath(__file__))
-ID = "lrdb.pill"
+ID = "leebooth269.pillbox"
+# What this plugin was called before, so an update from it leaves nothing behind.
+OLD_ID = "lrdb.pill"
+OLD_DIRS = [(".local/state/omarchy-pill", ".local/state/omarchy-pillbox"), (".config/omarchy-pill", ".config/omarchy-pillbox")]
 
 LINES = [
     f'pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/{ID}/hypr/{name}.lua")'
@@ -25,7 +28,16 @@ LINES = [
 RETIRED = {"apps", "stats", "wallpaper"}
 
 
+def migrate_dirs(home=HOME):
+    """Keep your timer, to-dos, settings and calendars under the new name."""
+    for old, new in OLD_DIRS:
+        old, new = os.path.join(home, old), os.path.join(home, new)
+        if os.path.isdir(old) and not os.path.exists(new):
+            shutil.move(old, new)
+
+
 def add_lines(text):
+    text = "".join(line for line in text.splitlines(True) if f"plugins/{OLD_ID}/" not in line)
     missing = [line for line in LINES if line not in text]
     return text + "".join(f"\n{line}" for line in missing) + ("\n" if missing else "")
 
@@ -34,7 +46,7 @@ def add_islands(config):
     """Put one pill on the bar, and take the retired separate islands off it, in place."""
     layout = config["bar"]["layout"]
     for section, entries in layout.items():
-        layout[section] = [e for e in entries if not (e.get("id") == ID and e.get("show") in RETIRED)]
+        layout[section] = [e for e in entries if e.get("id") != OLD_ID and not (e.get("id") == ID and e.get("show") in RETIRED)]
     if not any(e.get("id") == ID for section in layout.values() for e in section):
         layout.setdefault("centerEnd", []).append({"id": ID})
     return config
@@ -58,6 +70,12 @@ def hook_command(state):
 def add_agent_hooks(settings):
     """Add the pill's Claude Code hooks next to whatever is there, once, in place."""
     hooks = settings.setdefault("hooks", {})
+    for event in list(hooks):  # the old name's hooks point at a folder that is gone
+        for group in hooks[event]:
+            group["hooks"] = [h for h in group.get("hooks", []) if f"/{OLD_ID}/agent/hook.sh" not in h.get("command", "")]
+        hooks[event] = [g for g in hooks[event] if g.get("hooks")]
+        if not hooks[event]:
+            del hooks[event]
     for event, matcher, state in HOOKS:
         groups = hooks.setdefault(event, [])
         command = hook_command(state)
@@ -96,6 +114,7 @@ def main():
     if not os.path.exists(SHELL):  # not customised yet: start from Omarchy's default
         os.makedirs(os.path.dirname(SHELL), exist_ok=True)
         shutil.copy(os.path.join(os.environ.get("OMARCHY_PATH", "/usr/share/omarchy"), "config/omarchy/shell.json"), SHELL)
+    migrate_dirs()
     subprocess.run(["omarchy", "plugin", "enable", ID], check=False)
     rewrite(SHELL, shell_config)
     rewrite(BINDINGS, add_lines)

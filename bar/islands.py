@@ -12,7 +12,7 @@ import sys
 
 ID = f"{getpass.getuser()}.bar"
 BAR = os.path.expanduser(f"~/.config/omarchy/plugins/{ID}/Bar.qml")
-MARK = "// pill-islands v2"
+MARK = "// pill-islands v3"
 
 ISLAND = f'''  {MARK}
   component Island: Rectangle {{
@@ -29,7 +29,7 @@ ISLAND = f'''  {MARK}
       : Qt.rgba(root.barForeground.r, root.barForeground.g, root.barForeground.b, 0.18)
     Commons.WatchedFile {{
       id: tintFile
-      path: Quickshell.env("HOME") + "/.local/state/omarchy-pill/tint"
+      path: Quickshell.env("HOME") + "/.local/state/omarchy-pillbox/tint"
     }}
   }}
 

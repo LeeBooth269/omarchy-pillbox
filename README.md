@@ -1,4 +1,4 @@
-# Pill
+# Pillbox
 
 An Omarchy bar plugin: one pill showing what's playing, a timer, the next event and what just happened, which opens into a panel.
 Inspired by the pill in [Smooth](https://github.com/fursonek/smooth), a shell for Windows; no code from it is used.
@@ -8,12 +8,12 @@ Inspired by the pill in [Smooth](https://github.com/fursonek/smooth), a shell fo
 ```bash
 gh auth login && gh auth setup-git    # once, as this repository is private
 omarchy plugin add <this repo's git URL> --enable
-python3 ~/.config/omarchy/plugins/lrdb.pill/install.py
+python3 ~/.config/omarchy/plugins/leebooth269.pillbox/install.py
 ```
 
 The last step adds the key bindings and the pill, and builds the islands bar. It backs up what it edits.
 
-Update later with `omarchy plugin update lrdb.pill`, then run `install.py` again.
+Update later with `omarchy plugin update leebooth269.pillbox`, then run `install.py` again.
 
 ## Tabs
 
@@ -24,7 +24,7 @@ button to silence them), **Calendar** (a month, Monday first, with a dot on days
 for its list, PageUp and PageDown change month), **Stats** (below), **Wallpaper** (the theme's
 backgrounds, next, and tinting the islands with the wallpaper's colour) and **Settings** (°C or °F, whether the idle pill
 shows the temperature or the Claude Code dot, whether Pomodoro starts each focus by itself, and which tabs show). Left and Right switch tab, Up and Down highlight an item and Enter opens it. Home also has a volume slider. While idle the pill
-shows the temperature. `Super+Alt+P` opens Home ready to type. From a terminal: `omarchy-shell lrdb.pill apps`
+shows the temperature. `Super+Alt+P` opens Home ready to type. From a terminal: `omarchy-shell leebooth269.pillbox apps`
 (or `inbox`, `stats`, `wallpaper`, `panel`).
 
 Earlier versions put apps, stats and the wallpaper button on the bar as separate widgets. `install.py` takes those off.
@@ -43,9 +43,9 @@ The panel's Skip moves to the next phase and Cancel ends the session.
 From a terminal or keybinding:
 
 ```bash
-omarchy-shell lrdb.pill start 10   # minutes
-omarchy-shell lrdb.pill toggle
-omarchy-shell lrdb.pill cancel
+omarchy-shell leebooth269.pillbox start 10   # minutes
+omarchy-shell leebooth269.pillbox toggle
+omarchy-shell leebooth269.pillbox cancel
 ```
 
 ## What the pill shows
@@ -62,7 +62,7 @@ Live previews of your windows. Add this line to `~/.config/hypr/bindings.lua`; i
 and does nothing if the plugin is removed:
 
 ```lua
-pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/lrdb.pill/hypr/bindings.lua")
+pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/leebooth269.pillbox/hypr/bindings.lua")
 ```
 
 Hold Alt and press Tab to move, release Alt to switch, Escape to stay.
@@ -70,14 +70,14 @@ Hold Alt and press Tab to move, release Alt to switch, Escape to stay.
 ## Glass islands bar
 
 ```bash
-python3 ~/.config/omarchy/plugins/lrdb.pill/bar/islands.py
+python3 ~/.config/omarchy/plugins/leebooth269.pillbox/bar/islands.py
 ```
 
 This clones the device's own Omarchy bar and patches the copy into three floating islands. For the blur, add to
 `~/.config/hypr/bindings.lua`:
 
 ```lua
-pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/lrdb.pill/hypr/islands.lua")
+pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/leebooth269.pillbox/hypr/islands.lua")
 ```
 
 `omarchy bar reset` goes back to the stock bar. A cloned bar does not receive Omarchy's updates: after an update,
@@ -95,7 +95,7 @@ run `bar/islands.py --undo` and then `bar/islands.py` again.
 | `w amazon.co.uk` | opens a web address |
 | anything else, or `todo …` | adds a to-do |
 
-The same works from a terminal: `omarchy-shell lrdb.pill run "focus 25"`. Drop files on the pill to park them,
+The same works from a terminal: `omarchy-shell leebooth269.pillbox run "focus 25"`. Drop files on the pill to park them,
 then drag them from the panel into another program.
 
 ## Stats
@@ -110,15 +110,15 @@ focused app until you have been idle for 5 minutes, keeps 7 days, and stays on t
 
 `install.py` adds hooks to `~/.claude/settings.json` (backed up first, next to any you have). While Claude Code works the pill
 shows a small blue dot; when it stops to ask for permission the dot turns red and the pill says so. The hooks only write an
-empty file per session into `~/.local/state/omarchy-pill/agents/` (`agent/hook.sh`). Switch the dot off in Settings.
+empty file per session into `~/.local/state/omarchy-pillbox/agents/` (`agent/hook.sh`). Switch the dot off in Settings.
 
 ## Calendar
 
-Put one `.ics` address or file path per line in `~/.config/omarchy-pill/calendars`, then run
-`omarchy-shell lrdb.pill calendar`. The file stays outside this repository, because such addresses are secret.
+Put one `.ics` address or file path per line in `~/.config/omarchy-pillbox/calendars`, then run
+`omarchy-shell leebooth269.pillbox calendar`. The file stays outside this repository, because such addresses are secret.
 Repeating events are supported in their simple forms; moved single occurrences and rules like "second Tuesday" are not.
 
-`omarchy-shell lrdb.pill panel` opens the panel, and `omarchy-shell lrdb.pill todo "Buy milk"` adds a to-do.
+`omarchy-shell leebooth269.pillbox panel` opens the panel, and `omarchy-shell leebooth269.pillbox todo "Buy milk"` adds a to-do.
 
 ## Develop
 

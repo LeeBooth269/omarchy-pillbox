@@ -29,7 +29,7 @@ Item {
 
   // Recently used apps, newest first. Windows that are open are kept at the front.
   readonly property string stateFile: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state")
-    + "/omarchy-pill/recent-apps.json"
+    + "/omarchy-pillbox/recent-apps.json"
   property var recent: []
   readonly property var openIds: windows.map(function(w) { return w.appId })
   readonly property var recentClosed: recent.filter(function(id) { return openIds.indexOf(id) === -1 }).slice(0, 5)

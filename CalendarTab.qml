@@ -5,7 +5,7 @@ import qs.Ui
 import "CalendarModel.js" as Cal
 
 // A month, Monday first, with a dot on days that have something. Click a day for its events.
-// Events are your own and those of the calendars listed in ~/.config/omarchy-pill/calendars.
+// Events are your own and those of the calendars listed in ~/.config/omarchy-pillbox/calendars.
 Column {
   id: root
 

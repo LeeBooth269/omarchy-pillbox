@@ -11,7 +11,7 @@ import "."
 
 BarWidget {
   id: root
-  moduleName: "lrdb.pill"
+  moduleName: "leebooth269.pillbox"
 
   readonly property var service: Shared.service
   readonly property var sampler: service ? service.sampler : null

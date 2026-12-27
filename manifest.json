@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "id": "lrdb.pill",
-  "name": "Pill",
+  "id": "leebooth269.pillbox",
+  "name": "Pillbox",
   "version": "0.2.0",
-  "author": "lrdb",
-  "description": "A bar pill for music and a timer that opens into a panel",
+  "author": "leebooth269",
+  "description": "One pill on the bar for music, a timer, the next event and notices, opening into tabs for apps, calendar, stats and more",
   "kinds": [
     "service",
     "bar-widget"
@@ -14,7 +14,7 @@
     "barWidget": "BarWidget.qml"
   },
   "barWidget": {
-    "displayName": "Pill",
+    "displayName": "Pillbox",
     "description": "Now playing and a countdown timer",
     "category": "Tools",
     "allowMultiple": true,

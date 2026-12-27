@@ -32,7 +32,7 @@ Item {
       exclusionMode: ExclusionMode.Ignore
       // Takes neither clicks nor keys.
       mask: Region {}
-      WlrLayershell.namespace: "omarchy-pill-flyer"
+      WlrLayershell.namespace: "omarchy-pillbox-flyer"
       WlrLayershell.layer: WlrLayer.Overlay
 
       Image {

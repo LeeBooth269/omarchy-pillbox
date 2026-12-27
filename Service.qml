@@ -42,7 +42,7 @@ Item {
     return fallback
   }
 
-  readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy-pill"
+  readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy-pillbox"
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
@@ -221,7 +221,7 @@ Item {
     running: peak.enabled && !Commons.Style.reduceMotion
     onTriggered: root.levels = root.levels.slice(1).concat([Math.min(1, Math.sqrt(peak.peak))])
   }
-  readonly property string calendars: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/omarchy-pill/calendars"
+  readonly property string calendars: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/omarchy-pillbox/calendars"
   Process {
     id: calendarProc
     command: ["python3", "-I", Qt.resolvedUrl("next_event.py").toString().replace("file://", ""), root.calendars]
@@ -415,13 +415,13 @@ Item {
   Toggles { id: toggleState }
   readonly property alias apps: appList
   Apps { id: appList }
-  GlobalShortcut { appid: "omarchy-pill"; name: "next"; onPressed: switcher.step(1) }
-  GlobalShortcut { appid: "omarchy-pill"; name: "previous"; onPressed: switcher.step(-1) }
+  GlobalShortcut { appid: "omarchy-pillbox"; name: "next"; onPressed: switcher.step(1) }
+  GlobalShortcut { appid: "omarchy-pillbox"; name: "previous"; onPressed: switcher.step(-1) }
   // A release binding may report either edge; committing twice does nothing.
-  GlobalShortcut { appid: "omarchy-pill"; name: "commit"; onPressed: switcher.commit(); onReleased: switcher.commit() }
+  GlobalShortcut { appid: "omarchy-pillbox"; name: "commit"; onPressed: switcher.commit(); onReleased: switcher.commit() }
 
   IpcHandler {
-    target: "lrdb.pill"
+    target: "leebooth269.pillbox"
     function start(minutes: string): void { root.start(minutes) }
     function toggle(): void { root.toggle() }
     function cancel(): void { root.cancel() }
